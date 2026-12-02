@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="es" data-type="software" data-radius="round" data-ground="sand" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aurora: reproductor de música y video gratis para Android, Linux y Windows</title>
+<meta name="description" content="Aurora reproduce las canciones y los videos que ya tienes en tu teléfono o tu PC, con letra sincronizada, 12 temas y widgets. Gratis y de código abierto.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Aurora: reproductor de música y video gratis">
+<meta property="og:description" content="Tu música y tus videos guardados, con letra sincronizada, 12 temas y widgets. Para Android, Linux y Windows.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="img/marca/aurora-icono-app.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/marca/aurora-icono-180.png">
+<meta name="theme-color" content="#F4F6FA">
+<!-- <link rel="canonical" href="https://lial97.github.io/proyecto-aurora-app/"> (cuando GitHub Pages esté activo) -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=DM+Mono:wght@400;500&family=Figtree:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@900&family=Fraunces:ital,wght@1,600&family=Cormorant:ital,wght@1,600&family=Chakra+Petch:wght@600&family=Bebas+Neue&family=Manrope:wght@800&family=Shrikhand&family=DM+Serif+Display&family=Zilla+Slab:wght@700&family=Lobster&text=%20AEILNPaeilnp%C3%93%C3%B3&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  /* paleta de la marca Aurora (aurora-colores.css): noche, texto y el degradado verde, cielo y violeta */
+  --p-bg: #F4F6FA; --p-surface: #E9EDF4; --p-ink: #0B0F1A; --p-muted: #4F5A70;
+  --p-accent: #9B7BFF; --p-accent-ink: #0B0F1A; --p-action: #0B0F1A; --p-action-ink: #EEF2F8;
+  --p-inv-bg: #0B0F1A; --p-inv-surface: #141A2A; --p-inv-ink: #EEF2F8; --p-inv-muted: #9AA4B8;
+  --p-inv-accent: #5FC8FF; --p-inv-accent-ink: #0B0F1A; --p-inv-action: #5EF0B4; --p-inv-action-ink: #0B0F1A;
+  --aurora-grad: linear-gradient(90deg, #5EF0B4 0%, #5FC8FF 50%, #9B7BFF 100%);
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-text: "Inter", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 700;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --ly-scale: 0.98;
+}
+</style>
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/letters-assemble/moment.js">
+<!-- page CSS: solo lo que va dentro de los visuales (la app dibujada en HTML) y la altura de cada grupo de paneles -->
+<style>
+  /* fondo de los paneles: un gris cálido plano, sin el cielo azul del kit */
+  html[data-ground] .panel::before, html[data-ground] .panel::after { display: none; }
+  /* en pantallas bajas (o con zoom) una sección crece con su contenido en vez de montarse sobre la siguiente */
+  main > section.section, footer.closing { height: auto; min-height: calc(var(--h, 1) * 100svh); }
+  footer.closing { display: flex; flex-direction: column; } footer.closing > .wrap { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  @media (max-width: 639px) { main > section.section, footer.closing { min-height: calc(var(--hm, var(--h, 1)) * 100lvh); } }
+  #funciones .panel { background: transparent; box-shadow: none; border: 0; }
+  html[data-ground] { --ground-bg: #ecebe7; --ground-surface: #f3f2ef; --ground-ink: #1b1a19; --ground-muted: #5d5c58; --ground-accent: #d0106f; }
+  .hero--centred .hero__lead, #sin-conexion .mo-la__sub { color: var(--ink); }
+  .nav__logo .brand-logo { width: 150px; height: auto; border-radius: 0; }
+  @media (max-width: 639px) { .nav__logo .brand-logo { width: 104px; } }
+  .legal-links { display: inline-flex; flex-wrap: wrap; gap: var(--s-4); }
+  .footer__legal .venuz { font-weight: 600; }
+  .close__logo img { display: block; width: min(440px, 70%); height: auto; }
+  .hero h1 .h1-icon { border-radius: .22em; }
+  .hero.hero--centred { height: auto; min-height: 100svh; }
+  .hero--centred .hero__window { flex: none; min-height: 0; overflow: visible; background: none; border-radius: 0; -webkit-mask-image: none; mask-image: none; margin-top: var(--s-7); }
+  .hero--centred .hero__window > .ly-piece { position: relative; left: auto; top: auto; transform: none; width: min(1180px, 100%); margin-inline: auto; }
+  .hero h1 .h1-icon { display: inline-block; width: .82em; height: .82em; vertical-align: -.08em; border-radius: .2em; margin-right: .08em; }
+
+  /* --- Aurora de escritorio, recreada en HTML a 1280 x 800 y escalada al ancho disponible --- */
+  .scale-box { position: relative; aspect-ratio: var(--sw) / var(--sh); overflow: hidden; }
+  .scale-box > * { position: absolute; left: 0; top: 0; width: calc(var(--sw) * 1px); height: calc(var(--sh) * 1px); transform-origin: 0 0; transform: scale(var(--k, .5)); }
+  #app-desk { border-radius: 14px; box-shadow: 0 0 0 1px rgb(0 0 0 / .08), 0 40px 80px -36px rgb(0 0 0 / .55); }
+  .dk { --pk: #ff5fa2; --ink2: #f4eef2; --mu2: #b5a6b0; --ln: rgb(255 255 255 / .08); display: grid; grid-template-columns: 210px 1fr 280px; grid-template-rows: 1fr 80px; color: var(--ink2); font: 400 13px/1.35 "DM Sans", var(--font-text);
+        background: radial-gradient(60% 50% at 70% 35%, rgb(255 95 162 / .16), transparent 70%), linear-gradient(160deg, #2a1424, #170d17 55%, #1d1019); }
+  .dk .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .dk b { font-weight: 600; } .dk small { color: var(--mu2); }
+  .dk__side { padding: 18px 12px; border-right: 1px solid var(--ln); display: flex; flex-direction: column; gap: 4px; }
+  .dk__logo { display: flex; align-items: center; gap: 10px; font: 700 20px "Syne", var(--font-display); padding: 0 8px 14px; } .dk__logo img { width: 30px; height: 30px; border-radius: 8px; }
+  .dk__nav span { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; color: var(--ink2); font-weight: 500; }
+  .dk__nav span.is-on { background: rgb(255 255 255 / .09); }
+  .dk__lh { display: flex; align-items: center; justify-content: space-between; padding: 22px 10px 8px; color: var(--mu2); font-size: 12px; font-weight: 600; }
+  .dk__pl { display: flex; align-items: center; gap: 10px; padding: 6px 8px; } .dk__pl i { width: 38px; height: 38px; border-radius: 9px; flex: none; }
+  .dk__pl b { display: block; font-size: 13px; } .dk__pl small { font-size: 12px; }
+  .pg1 { background: linear-gradient(135deg, #ff5fa2, #ff8a3d); } .pg2 { background: linear-gradient(135deg, #3de0c0, #4f7cff); } .pg3 { background: linear-gradient(135deg, #ffd23d, #ff4d2e); } .pg4 { background: linear-gradient(135deg, #b9a3e3, #ff7ab5); }
+  .dk i.pg1, .dk i.pg2, .dk i.pg3, .dk i.pg4 { display: inline-block; }
+  .dk__main { padding: 14px 26px; overflow: hidden; }
+  .dk__top { display: flex; align-items: center; gap: 14px; color: var(--mu2); }
+  .dk__search { display: flex; align-items: center; gap: 8px; width: 330px; height: 34px; padding: 0 14px; border-radius: 99px; background: rgb(255 255 255 / .07); border: 1px solid var(--ln); margin-left: 6px; }
+  .dk__date { display: block; margin-top: 14px; font-size: 12px; }
+  .dk__h1 { font: 800 44px/1.05 "Syne", var(--font-display); letter-spacing: -.01em; margin-top: 2px; }
+  .dk__chips { display: flex; gap: 8px; margin-top: 12px; } .dk__chips span, .dk__pill { padding: 5px 14px; border-radius: 99px; border: 1px solid rgb(255 255 255 / .16); font-weight: 500; font-size: 12px; }
+  .dk__chips .is-on { background: #fff; color: #1a1018; border-color: #fff; }
+  .dk__mix { display: flex; gap: 14px; align-items: center; margin-top: 14px; padding: 12px; width: 540px; border-radius: 16px; background: rgb(255 255 255 / .06); border: 1px solid var(--ln); }
+  .dk__mixart { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; flex: none; } .dk__mixart .cv { width: 44px; height: 44px; border-radius: 8px; }
+  .dk__mixt small { color: var(--pk); font-size: 10px; font-weight: 700; letter-spacing: .06em; } .dk__mixt b { display: block; font: 700 17px "Syne", var(--font-display); } .dk__mixt > span { color: var(--mu2); font-size: 12px; }
+  .dk__mixb { display: flex; align-items: center; gap: 8px; margin-top: 8px; } .dk__mixb em { font-style: normal; color: var(--mu2); font-size: 12px; margin-left: 6px; }
+  .dk__btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 99px; background: #fff; color: #1a1018; font-weight: 600; font-size: 12px; } .dk__btn .ic { width: 12px; height: 12px; }
+  .dk__sh { display: flex; justify-content: space-between; align-items: baseline; margin: 20px 0 10px; } .dk__sh b { font: 700 18px "Syne", var(--font-display); } .dk__sh span { color: var(--mu2); font-size: 12px; }
+  .dk__sh--s { margin: 16px 0 8px; } .dk__sh--s b { font-size: 15px; }
+  .dk__cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .dk__card .cv { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; } .dk__card b { display: block; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dk__card > span:last-child { color: var(--mu2); font-size: 12px; }
+  .dk__mixes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } .dk__mixes span { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; background: rgb(255 255 255 / .06); border: 1px solid var(--ln); font-weight: 600; } .dk__mixes i { width: 36px; height: 36px; border-radius: 8px; flex: none; }
+  .dk__tr { display: grid; grid-template-columns: 30px 1.4fr 1fr 70px; align-items: center; padding: 6px 0; } .dk__th { color: var(--mu2); font-size: 12px; border-bottom: 1px solid var(--ln); }
+  .dk__tr > span:nth-child(2) { display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; } .dk__tr i.cv { width: 34px; height: 34px; grid-row: 1 / span 2; border-radius: 6px; } .dk__tr small { font-size: 12px; }
+  .dk__now { padding: 18px 18px 0; border-left: 1px solid var(--ln); overflow: hidden; }
+  .dk__nh { display: flex; justify-content: space-between; align-items: center; color: var(--ink2); } .dk__nh b { font-size: 13px; }
+  .dk__big { display: block; width: 210px !important; height: 210px !important; border-radius: 22px !important; margin: 16px auto 0; box-shadow: 0 20px 40px -18px rgb(0 0 0 / .7); }
+  .dk__nt { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; } .dk__nt b { font: 800 22px/1.1 "Syne", var(--font-display); }
+  .dk__lyr { margin-top: 12px; padding: 12px; border-radius: 14px; background: rgb(255 255 255 / .07); border: 1px solid var(--ln); }
+  .dk__lh2 { display: flex; justify-content: space-between; color: var(--mu2); } .dk__lh2 .ic { width: 14px; height: 14px; }
+  .dk__lines { display: grid; gap: 6px; margin-top: 6px; font: 700 17px/1.3 "Syne", var(--font-display); }
+  .dk__lines p { margin: 0; position: relative; color: rgb(244 238 242 / .4); } .dk__lines p.past { color: rgb(244 238 242 / .6); } .dk__lines p > span { position: absolute; inset: 0; color: #fff; }
+  .dk__q { display: flex; align-items: center; gap: 10px; padding: 5px 0; } .dk__q .cv { width: 38px; height: 38px; border-radius: 8px; } .dk__q b { display: block; } .dk__q small { font-size: 12px; }
+  .dk__bar { grid-column: 1 / -1; display: grid; grid-template-columns: 280px 1fr 280px; align-items: center; padding: 0 18px; border-top: 1px solid var(--ln); background: rgb(15 8 14 / .6); }
+  .dk__bl { display: flex; align-items: center; gap: 12px; } .dk__bl .cv { width: 48px; height: 48px; border-radius: 8px; } .dk__bl b { display: block; } .dk__bl small { font-size: 12px; } .dk__bl > span:nth-child(2) { margin-right: 6px; }
+  .dk__bc { display: grid; justify-items: center; gap: 4px; } .dk__ctl { display: flex; align-items: center; gap: 26px; color: var(--ink2); }
+  .dk__pp { width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #1a1018; display: grid; place-items: center; } .dk__pp .ic { width: 16px; height: 16px; stroke: none; }
+  .dk__prog { display: flex; align-items: center; gap: 12px; width: 460px; } .dk__prog i, .dk__vol { flex: 1; height: 4px; border-radius: 4px; background: rgb(255 255 255 / .15); position: relative; } .dk__prog u, .dk__vol u { position: absolute; inset: 0 62% 0 0; border-radius: 4px; background: linear-gradient(90deg, #ff8a3d, var(--pk)); }
+  .dk__br { display: flex; align-items: center; justify-content: flex-end; gap: 16px; color: var(--ink2); } .dk__vol { flex: none; width: 90px; } .dk__vol u { inset: 0 25% 0 0; background: #fff; }
+  .cv--nota { background: linear-gradient(135deg, #ff5fa2, #b06bff 120%); display: grid !important; place-items: center; } .cv .nt { font-style: normal; color: #fff; font-size: 34px; }
+
+  /* --- Aurora en el celular (360 x 780) --- */
+  .mb { --ln: rgb(255 255 255 / .1); display: flex; flex-direction: column; padding: 0 16px; color: #f4eef2; font: 400 13px/1.35 "DM Sans", var(--font-text); background: radial-gradient(80% 40% at 80% 0%, rgb(255 95 162 / .3), transparent 70%), linear-gradient(170deg, #2a1424, #160c16 60%); }
+  .mb .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .mb__status { display: flex; justify-content: space-between; padding: 12px 6px 6px; font-size: 13px; } .mb__status span { letter-spacing: 3px; font-size: 10px; }
+  .mb__head { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; } .mb__head small { color: #b5a6b0; }
+  .mb__h1 { font: 800 34px/1.05 "Syne", var(--font-display); margin-top: 4px; }
+  .mb__chips { display: flex; gap: 8px; margin-top: 12px; } .mb__chips span { padding: 5px 14px; border-radius: 99px; border: 1px solid rgb(255 255 255 / .16); font-size: 12px; font-weight: 500; } .mb__chips .is-on { background: #fff; color: #1a1018; }
+  .mb__mix { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding: 10px; border-radius: 16px; background: rgb(255 255 255 / .07); border: 1px solid var(--ln); }
+  .mb__mix small { color: #ff5fa2; font-size: 10px; font-weight: 700; letter-spacing: .06em; } .mb__mix b { display: block; font: 700 15px "Syne", var(--font-display); }
+  .mb__btn { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 4px 12px; border-radius: 99px; background: #fff; color: #1a1018; font-weight: 600; font-size: 12px; } .mb__btn .ic { width: 12px; height: 12px; stroke: none; }
+  .mb__sh { font: 700 16px "Syne", var(--font-display); margin: 14px 0 8px; }
+  .mb__cards { display: grid; grid-template-columns: repeat(3, 104px); gap: 12px; } .mb .dk__card .cv { width: 104px; height: 104px; border-radius: 12px; } .mb .dk__card b { display: block; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mb .dk__card > span:last-child { color: #b5a6b0; font-size: 12px; }
+  .mb__vids { display: grid; grid-template-columns: 180px 180px; gap: 12px; } .mb__vids .cv { width: 180px; height: 96px; border-radius: 12px; position: relative; } .mb__vids .cv::before { left: 34%; right: 34%; top: 16%; }
+  .mb__vids em { position: absolute; right: 8px; bottom: 6px; font-style: normal; font-size: 11px; background: rgb(0 0 0 / .6); padding: 1px 6px; border-radius: 5px; z-index: 1; } .mb__vids b { display: block; margin-top: 6px; font-size: 12px; }
+  .mb__mini { display: flex; align-items: center; gap: 10px; margin-top: auto; flex: none; padding: 8px 12px 8px 8px; border-radius: 16px; background: #2c1a27; border: 1px solid var(--ln); } .mb__mini .cv { width: 40px; height: 40px; border-radius: 8px; } .mb__mini > span:nth-child(2) { flex: 1; } .mb__mini b { display: block; } .mb__mini small { color: #b5a6b0; font-size: 11px; } .mb__mini .ic { stroke: none; fill: currentColor; width: 18px; }
+  .mb__tabs { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); margin: 10px -16px 0; padding: 8px 0 18px; border-top: 1px solid var(--ln); background: #160c16; } .mb__tabs span { display: grid; justify-items: center; gap: 3px; font-size: 10px; color: #b5a6b0; } .mb__tabs .is-on { color: #ff5fa2; }
+
+  /* --- Portátil y Samsung Galaxy S24 Ultra (marco plano, esquinas casi rectas) --- */
+  .devices { position: relative; padding: var(--s-5) 0 var(--s-9) 72px; align-self: start; }
+  .laptop__screen { padding: 10px; border-radius: 16px 16px 6px 6px; background: #0e0e10; box-shadow: 0 0 0 1px #2a2a2e inset, 0 30px 60px -30px rgb(0 0 0 / .5); }
+  .laptop__screen .scale-box { border-radius: 4px; }
+  .laptop__base { height: 14px; margin: 0 -7%; border-radius: 0 0 14px 14px; background: linear-gradient(#d8d8dc, #b6b6bc); position: relative; }
+  .laptop__base::before { content: ""; position: absolute; left: 50%; top: 0; width: 18%; height: 5px; transform: translateX(-50%); border-radius: 0 0 8px 8px; background: #a3a3a9; }
+  .s24 { position: absolute; left: 0; bottom: 0; width: 37%; padding: 5px; border-radius: 12px; background: linear-gradient(90deg, #8d8f94, #c9cacd 12%, #9fa1a6 50%, #c9cacd 88%, #8d8f94); box-shadow: 0 30px 50px -20px rgb(0 0 0 / .55); }
+  .s24 > .scale-box { border-radius: 7px; background: #000; box-shadow: 0 0 0 3px #050505; }
+  .s24__cam { position: absolute; z-index: 2; left: 50%; top: 14px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #050505; box-shadow: 0 0 0 1.5px #1c1c1c; }
+  @media (max-width: 639px) { .devices { padding-left: 40px; } }
+  .aw__play { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+  .aw__play::before { content: ""; width: 10px; height: 12px; border-left: 3px solid #1a1018; border-right: 3px solid #1a1018; box-sizing: border-box; }
+  .lyr { display: grid; gap: 4px; margin-top: 12px; font: 600 16px/1.3 var(--font-display); letter-spacing: -.01em; }
+  .lyr__l { position: relative; color: rgb(244 238 242 / .82); }
+  .lyr__l.is-past { color: rgb(244 238 242 / .7); }
+  .lyr__l.is-half { background: linear-gradient(90deg, #ff9cc8 62%, rgb(244 238 242 / .82) 62%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  /* portadas de la biblioteca de ejemplo de la app (CoverRecipe: sol, círculos, franjas, olas) */
+  .cv { display: block; width: 36px; height: 36px; border-radius: 8px; position: relative; overflow: hidden; }
+  .cv--sol { background: #2a0f24; }
+  .cv--sol::before { content: ""; position: absolute; left: 18%; right: 18%; top: 30%; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(#ffd23d, #ff8a3d 50%, #ff3d8b); -webkit-mask: linear-gradient(#000 0 56%, transparent 56% 60%, #000 60% 66%, transparent 66% 70%, #000 70% 75%, transparent 75% 79%, #000 79% 83%, transparent 83%); mask: linear-gradient(#000 0 56%, transparent 56% 60%, #000 60% 66%, transparent 66% 70%, #000 70% 75%, transparent 75% 79%, #000 79% 83%, transparent 83%); }
+  .cv--sol::after { content: ""; position: absolute; right: 16%; top: 14%; width: 8%; aspect-ratio: 1; border-radius: 50%; background: #ffd23d; }
+  .cv--circ { background: #0b1d2e; } .cv--circ::before, .cv--circ::after { content: ""; position: absolute; border-radius: 50%; }
+  .cv--circ::before { width: 62%; aspect-ratio: 1; left: 12%; top: 14%; background: #1a8a9c; } .cv--circ::after { width: 50%; aspect-ratio: 1; right: 8%; bottom: 10%; background: #3de0c0; opacity: .85; }
+  .cv--franja { background: repeating-linear-gradient(-45deg, #151515 0 12%, #ffd400 12% 20%, #151515 20% 30%, #ff4d2e 30% 36%); }
+  .cv--ola { background: #0f2a1c; } .cv--ola::before { content: ""; position: absolute; inset: 40% -10% -20%; border-radius: 50% 50% 0 0; background: linear-gradient(#4caf50 0 70%, #c9e265 70%); }
+  .cv--ola::after { content: ""; position: absolute; left: 18%; top: 14%; width: 26%; aspect-ratio: 1; border-radius: 50%; background: #e8b830; }
+  .cv--brisa { background: linear-gradient(135deg, #ff7a59, #ffb36b); } .cv--humo { background: linear-gradient(160deg, #2b2b2b, #6b5a4e); }
+
+  /* tarjetas de funciones */
+  #funciones .panel { --p-h: 336px; }
+  .mini { background: #1a1018; color: #f4eef2; border-radius: 14px; box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 24px 50px -24px rgb(0 0 0 / .6); font: 400 13px/1.4 var(--font-text); overflow: hidden; }
+  .mini--lyr { padding: 18px 20px; } .mini--lyr .lyr { margin-top: 10px; font-size: 16px; } .mini--lyr .lyr__l { white-space: normal; }
+  .mini--lyr small { color: #a99ba5; }
+  .mini--video .vid { aspect-ratio: 16 / 9; position: relative; background: #2a0f24; overflow: hidden; }
+  .mini--video .vid .cv { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+  .mini--video .vid .cv::before { left: 34%; right: 34%; top: 18%; }
+  .mini--video .vid em { position: absolute; left: 12px; bottom: 10px; right: 12px; height: 4px; border-radius: 4px; background: rgb(255 255 255 / .25); }
+  .mini--video .vid em::before { content: ""; position: absolute; inset: 0 55% 0 0; background: #ff4f9a; border-radius: 4px; }
+  .mini--video .vid b { position: absolute; right: 12px; top: 10px; font: 500 12px var(--font-text); background: rgb(0 0 0 / .55); padding: 2px 8px; border-radius: 6px; }
+  .mini__row { padding: 12px 14px; display: grid; gap: 8px; } .mini__row strong { font-weight: 600; font-size: 14px; }
+  .mini__chips { display: flex; gap: 6px; flex-wrap: wrap; } .mini__chips span { padding: 4px 10px; border-radius: 99px; background: rgb(255 255 255 / .08); font-size: 12px; }
+  .widget { display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 14px; border-radius: 24px; background: #24161f; }
+  .widget .cv { width: 96px; height: 96px; border-radius: 16px; }
+  .widget .w-t { margin: 2px 0 0; font: 600 16px/1.2 var(--font-display); } .widget p { margin: 0; color: #a99ba5; }
+  .widget .ctl { display: flex; gap: 16px; align-items: center; margin-top: 12px; color: #f4eef2; font-size: 16px; }
+  .widget .ctl .aw__play { width: 32px; height: 32px; }
+  .widget .tm { display: flex; justify-content: space-between; color: #a99ba5; font-size: 11px; margin-top: 6px; } .widget .tm i { flex: 1; margin: 7px 8px 0; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #ff4f9a 40%, rgb(255 255 255 / .15) 40%); }
+  .eq-panel { display: grid; align-items: center; padding: var(--s-5); }
+  .eq { background: #1a1018; color: #f4eef2; border-radius: 14px; padding: 16px 18px; font: 400 13px/1.4 var(--font-text); box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 24px 50px -24px rgb(0 0 0 / .5); }
+  .eq__head { display: flex; align-items: center; gap: 10px; } .eq__sp { flex: 1; } .eq__note { color: #a99ba5; font-size: 12px; }
+  .eq__sw { width: 34px; height: 20px; border-radius: 99px; background: #ff4f9a; position: relative; } .eq__sw::after { content: ""; position: absolute; right: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  .eq__plot { position: relative; height: 150px; margin: 14px 0 10px; }
+  .eq__curve { position: absolute; left: 5%; right: 5%; top: 0; width: 90%; height: 124px; overflow: visible; }
+  .eq__curve path { fill: none; stroke: #ff4f9a; stroke-width: 2.5; vector-effect: non-scaling-stroke; transition: d .5s cubic-bezier(.22,1,.36,1); }
+  .eq__bands { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(10, 1fr); }
+  .eq__b { position: relative; height: 100%; }
+  .eq__b em { position: absolute; left: 50%; top: 0; height: 124px; width: 3px; margin-left: -1.5px; border-radius: 3px; background: rgb(255 255 255 / .14); }
+  .eq__b i { position: absolute; left: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgb(255 79 154 / .35); top: calc(62px - var(--v, 0) * 3.1px); transition: top .5s cubic-bezier(.22,1,.36,1); }
+  .eq__b small { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; color: #a99ba5; font-size: 11px; }
+  .eq__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .eq__chip { font: 500 12px var(--font-text); color: #f4eef2; background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .14); border-radius: 99px; padding: 5px 11px; cursor: pointer; transition: background-color .2s ease, transform .16s ease; }
+  .eq__chip:hover { background: rgb(255 255 255 / .16); } .eq__chip:active { transform: scale(.96); }
+  .eq__chip.is-on { background: #fff; color: #1a1018; border-color: #fff; }
+
+  /* temas: la captura de los 12 temas */
+  .facts { list-style: none; padding: 0; margin: var(--s-5) 0 0; display: grid; gap: var(--s-3); }
+  .facts--row { margin-top: var(--s-7); }
+  .facts li { padding-top: var(--s-3); border-top: 1px solid var(--line); }
+
+
+
+  /* --- Funciones: una caja por función, 10 s cada una, se desvanece y entra la siguiente --- */
+  .feats { display: grid; margin-top: var(--s-6); }
+  .feat { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-6); align-items: center;
+          padding: var(--s-6); border-radius: var(--r-lg); background: var(--p-surface); opacity: 0; transform: translateY(14px); transition: opacity .7s ease, transform .7s cubic-bezier(.22,1,.36,1); }
+  .feat[hidden] { display: grid; visibility: hidden; }
+  .feat:not(.is-on) { pointer-events: none; }
+  .feat.is-on { opacity: 1; transform: none; visibility: visible; }
+  .feat__n { margin: 0; font: 500 13px var(--font-mono); color: var(--muted); }
+  .feat h3 { margin: var(--s-2) 0 0; font: var(--display-weight) 40px/1.05 var(--font-display); letter-spacing: var(--display-tracking); }
+  .feat__sub { margin: var(--s-2) 0 var(--s-4); font-size: 20px; color: var(--muted); }
+  .feat p { max-width: 46ch; }
+  .feat__facts { list-style: none; padding: 0; margin: var(--s-5) 0 0; display: grid; gap: var(--s-2); }
+  .feat__facts li { display: flex; gap: 10px; align-items: center; } .feat__facts li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--aurora-grad, #5FC8FF); flex: none; }
+  .feat__vis { display: grid; align-items: center; justify-items: end; }
+  .feat__vis .scale-box { border-radius: 18px; width: min(100%, 480px); }
+  .lrcfile pre .tg { font-style: normal; color: #5fc8ff; }
+  #funciones .section-head--row { flex-wrap: nowrap; } #funciones .section-head--row h2 { flex: 0 1 760px; } .feat__pause { flex: none; }
+  .feat.is-on .fv > * { animation: fv-in .8s cubic-bezier(.22,1,.36,1) both; } .feat.is-on .fv > :nth-child(2) { animation-delay: .25s; } .feat.is-on .fv > :nth-child(3) { animation-delay: .5s; } .feat.is-on .fv > :nth-child(4) { animation-delay: .75s; } .feat.is-on .fv > :nth-child(5) { animation-delay: 1s; } .feat.is-on .fv > :nth-child(6) { animation-delay: 1.25s; } .feat.is-on .fv > :nth-child(7) { animation-delay: 1.5s; }
+  @keyframes fv-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .ftabs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-4); }
+  .ftab { display: grid; grid-template-rows: 1fr auto; align-self: stretch; gap: 8px; text-align: left; padding: 6px 0; background: none; border: 0; font: 500 13px/1.25 var(--font-text); color: var(--muted); cursor: pointer; min-height: 44px; }
+  .ftab:hover, .ftab.is-on { color: var(--ink); }
+  .ftab > span { align-self: start; }
+  .ftab i { display: block; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; } .ftab u { display: block; height: 100%; width: 0; background: var(--aurora-grad, #5FC8FF); }
+  .ftab.is-on u { animation: ftab-fill var(--feat-ms, 10000ms) linear forwards; } .feats-paused .ftab.is-on u { animation-play-state: paused; }
+  .ftab.is-done u { width: 100%; }
+  @keyframes ftab-fill { to { width: 100%; } }
+  .feat__pause { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--p-bg); display: grid; place-items: center; cursor: pointer; color: var(--ink); }
+  .feat__pause .ic { width: 16px; height: 16px; fill: currentColor; } 
+  /* los dibujos de cada función (560 x 420) */
+  .fv { background: #0b0f1a; color: #eef2f8; font: 400 15px/1.4 var(--font-text); padding: 28px; display: flex; flex-direction: column; gap: 14px; justify-content: center;
+        background-image: radial-gradient(70% 60% at 85% 0%, rgb(95 200 255 / .14), transparent 70%); }
+  .fv .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .fv small { color: #9aa4b8; } .fv b { font-weight: 600; }
+  .fv .cv { width: 52px; height: 52px; border-radius: 10px; flex: none; }
+  .fv--lrc { flex-direction: row; align-items: center; }
+  .lrcfile { flex: 1; border-radius: 12px; background: #141a2a; border: 1px solid #2a3348; overflow: hidden; }
+  .lrcfile__bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #2a3348; font-size: 12px; color: #9aa4b8; }
+  .lrcfile__ic { font: 700 10px var(--font-mono); color: #0b0f1a; background: #5ef0b4; padding: 2px 5px; border-radius: 4px; }
+  .lrcfile pre { margin: 0; padding: 12px; font: 400 11.5px/1.7 var(--font-mono); color: #9aa4b8; white-space: pre-wrap; } .lrcfile pre b { color: #eef2f8; font-weight: 500; }
+  .karaoke { flex: 1.1; display: grid; gap: 8px; font: 700 19px/1.25 var(--font-display); }
+  .karaoke small { font: 400 12px var(--font-text); } .karaoke p { margin: 0; color: rgb(238 242 248 / .4); } .karaoke p.past { color: rgb(238 242 248 / .65); }
+  .karaoke .now { position: relative; color: rgb(238 242 248 / .4); } .karaoke .now span { background: linear-gradient(90deg, #5ef0b4, #5fc8ff, #9b7bff) 0 0 / 0% 100% no-repeat; -webkit-background-clip: text; background-clip: text; }
+  .feat.is-on .karaoke .now span { animation: kara 5s linear .8s forwards; color: transparent; -webkit-text-fill-color: transparent; background-color: rgb(238 242 248 / .4); }
+  @keyframes kara { to { background-size: 100% 100%; } }
+  .fixrow, .fixres, .sel__row, .fold { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #141a2a; border: 1px solid #2a3348; }
+  .fixrow > span:nth-child(2), .fixres > span:nth-child(2), .sel__row > span:last-child, .fold > span { flex: 1; display: grid; }
+  .cv--blank { display: grid !important; place-items: center; background: #1b2338; color: #9aa4b8; font-size: 22px; }
+  .tag { font-size: 12px; padding: 3px 8px; border-radius: 99px; background: rgb(255 120 120 / .15); color: #ffb3b3; }
+  .fixarrow { text-align: center; font-size: 13px; color: #5fc8ff; } .score { font: 600 15px var(--font-mono); color: #5ef0b4; } .fixres--dim { opacity: .55; }
+  .fixbtns, .ask__b { display: flex; justify-content: flex-end; gap: 8px; } .fixbtns span, .ask__b span { padding: 8px 14px; border-radius: 99px; border: 1px solid #2a3348; font-size: 13px; }
+  .fixbtns u, .ask__b u, .sel__btn { text-decoration: none; padding: 8px 16px; border-radius: 99px; background: #5ef0b4; color: #0b0f1a; font-weight: 600; font-size: 13px; }
+  .sel__head { display: flex; justify-content: space-between; align-items: center; } .sel__count { font-size: 12px; color: #5ef0b4; }
+  .sel__tabs { display: flex; gap: 6px; } .sel__tabs span { padding: 4px 12px; border-radius: 99px; border: 1px solid #2a3348; font-size: 12px; } .sel__tabs .is-on { background: #eef2f8; color: #0b0f1a; }
+  .fv--listas { gap: 8px; } .sel__row { padding: 7px 12px; } .sel__row .cv { width: 40px; height: 40px; }
+  .chk { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #2a3348; flex: none; } .sel__row.is-on .chk { background: #5ef0b4; border-color: #5ef0b4; box-shadow: inset 0 0 0 3px #141a2a; }
+  .cv--vid { position: relative; } .cv--vid::after { content: "▶"; position: absolute; inset: auto 3px 3px auto; font-size: 9px; color: #fff; background: rgb(0 0 0 / .6); padding: 1px 4px; border-radius: 4px; }
+  .sel__btn { align-self: flex-end; margin-top: 4px; }
+  .home { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .w42, .w41, .w22, .lock { border-radius: 22px; background: #1b2338; padding: 12px; }
+  .w42 { grid-column: 1 / -1; display: flex; gap: 14px; } .w42 .cv { width: 92px; height: 92px; border-radius: 16px; } .w42 > div { flex: 1; display: grid; gap: 2px; }
+  .wbar { display: block; height: 3px; border-radius: 3px; background: #2a3348; margin: 8px 0; } .wbar u { display: block; width: 40%; height: 100%; background: linear-gradient(90deg, #5ef0b4, #9b7bff); border-radius: 3px; }
+  .wctl { display: flex; align-items: center; gap: 16px; } .wctl .ic { width: 18px; height: 18px; } .wpp { width: 34px; height: 34px; border-radius: 50%; background: #eef2f8; color: #0b0f1a; display: grid; place-items: center; } .wpp .ic { width: 14px; height: 14px; stroke: none; fill: currentColor; }
+  .w41 { display: flex; align-items: center; gap: 10px; } .w41 .cv { width: 40px; height: 40px; } .w41 > span:nth-child(2) { flex: 1; display: grid; font-size: 13px; }
+  .w22 { position: relative; padding: 12px; overflow: hidden; min-height: 120px; } .w22 .cv { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; } .w22__t { position: absolute; left: 12px; bottom: 10px; display: grid; font-size: 13px; text-shadow: 0 1px 6px rgb(0 0 0 / .6); } .w22 .wpp { position: absolute; right: 10px; bottom: 10px; }
+  .lock { display: grid; gap: 4px; background: linear-gradient(160deg, #1b2338, #0b1120); } .lock > b { font: 600 30px var(--font-display); } .lock__card { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 12px; background: rgb(255 255 255 / .08); font-size: 12px; } .lock__card .cv { width: 32px; height: 32px; } .lock__card > span:nth-child(2) { flex: 1; display: grid; }
+  .fv--widgets .w41 { grid-column: 1 / -1; } .home { grid-template-columns: 1fr 1fr; } 
+  .fold__h { display: grid; } .fold__h b { font-size: 17px; }
+  .fico { width: 34px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, #5fc8ff, #9b7bff); position: relative; flex: none; } .fico::before { content: ""; position: absolute; left: 3px; top: -4px; width: 14px; height: 6px; border-radius: 3px 3px 0 0; background: #5fc8ff; }
+  .fold .ok { font-style: normal; color: #0b0f1a; background: #5ef0b4; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .fold--no { opacity: .55; } .fold--no .fico { background: #2a3348; } .fold--no .fico::before { background: #2a3348; } .fold .no { font-style: normal; font-size: 12px; color: #ffb3b3; }
+  .fold__add { text-align: center; padding: 10px; border-radius: 12px; border: 1px dashed #2a3348; color: #5fc8ff; font-size: 14px; }
+  .mixbig { display: flex; gap: 16px; align-items: center; padding: 16px; border-radius: 18px; background: #141a2a; border: 1px solid #2a3348; } .mixbig .dk__mixart .cv { width: 56px; height: 56px; }
+  .mixbig small { color: #5ef0b4; font-weight: 700; font-size: 11px; letter-spacing: .06em; } .mixbig b { display: block; font: 700 22px var(--font-display); } .mixbig span { color: #9aa4b8; font-size: 13px; } .mixbig > div:last-child { display: grid; }
+  .ask { display: grid; gap: 6px; padding: 18px; border-radius: 18px; background: #1b2338; } .ask b { font: 700 19px var(--font-display); } .ask > span { color: #9aa4b8; font-size: 14px; } .ask__b { margin-top: 6px; }
+  .fv--pip { flex-direction: row; align-items: center; gap: 24px; }
+  .pipphone { width: 200px; height: 370px; padding: 6px; border-radius: 12px; background: linear-gradient(90deg, #8d8f94, #c9cacd 12%, #9fa1a6 50%, #c9cacd 88%, #8d8f94); flex: none; }
+  .pipscreen { position: relative; height: 100%; border-radius: 8px; background: linear-gradient(160deg, #1b2338, #0b1120); padding: 14px 12px; } .pipscreen small { font-size: 10px; }
+  .apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; } .apps i { aspect-ratio: 1; border-radius: 10px; background: rgb(255 255 255 / .1); }
+  .pipwin { position: absolute; right: 10px; bottom: 26px; width: 150px; border-radius: 10px; overflow: hidden; background: #000; box-shadow: 0 14px 30px -10px rgb(0 0 0 / .8); }
+  .pipwin .cv { width: 150px; height: 84px; border-radius: 0; } .pipwin .cv::before { left: 34%; right: 34%; top: 18%; }
+  .pipctl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px; background: rgb(0 0 0 / .25); } .pipctl .ic { width: 16px; height: 16px; stroke: none; fill: #fff; }
+  .feat.is-on .pipwin { animation: pip 1.2s cubic-bezier(.22,1,.36,1) .6s both; } @keyframes pip { from { transform: translate(-30px, -180px) scale(1.25); opacity: 0; } to { transform: none; opacity: 1; } }
+  .pipnote { display: grid; gap: 8px; } .pipnote b { font: 700 22px/1.2 var(--font-display); } .pipnote span { color: #9aa4b8; }
+  .fv--eq { padding: 40px 32px; } .fv--eq .eq { box-shadow: none; }
+  @media (min-width: 640px) and (max-width: 1023px) { .feat__vis { justify-items: start; } .feat { grid-template-columns: 1fr; align-content: start; } .ftabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 639px) { .feat__vis { justify-items: stretch; } .feat__vis .scale-box { width: 100%; } .feat { grid-template-columns: 1fr; padding: var(--s-5); gap: var(--s-4); align-content: start; } .feat h3 { font-size: 28px; } .feat__sub { font-size: 17px; margin-bottom: var(--s-2); } .feat__facts { display: none; } .feat__text > p:not(.feat__n):not(.feat__sub) { font-size: 15px; } .ftabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ftab { font-size: 12px; } }
+  @media (prefers-reduced-motion: reduce) { .feat, .feat.is-on .fv > *, .feat.is-on .pipwin { transition: none; animation: none; } .feat.is-on .karaoke .now span { animation: none; background-size: 100% 100%; } }
+
+  /* temas: tarjetas con la paleta de cada tema y un teléfono que lo muestra */
+  .temas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-6); }
+  .tema { display: grid; grid-template-columns: 148px 1fr; gap: var(--s-4); align-items: center; padding: var(--s-2); border-radius: 14px; border: 1px solid rgb(255 255 255 / .12); background: rgb(255 255 255 / .04); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .2s ease, background-color .2s ease, transform .16s ease; }
+  .tema:hover { border-color: rgb(255 255 255 / .35); background: rgb(255 255 255 / .07); }
+  .tema:active { transform: scale(.985); }
+  .tema.is-on { border-color: #f7f7f5; box-shadow: inset 0 0 0 1px #f7f7f5; }
+  .tema__sw { display: grid; grid-template-columns: repeat(5, 1fr); height: 40px; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); }
+  .tema__sw i { display: block; }
+  .tema__t b { display: block; font-weight: 500; font-size: 16px; }
+  .tema__t small { display: block; color: var(--muted); font-size: 13px; }
+  .phone-col { display: flex; justify-content: center; }
+  .phone { width: 300px; height: 612px; border-radius: 44px; padding: 10px; background: #0b0b0b; box-shadow: 0 0 0 1px rgb(255 255 255 / .14), 0 40px 80px -30px rgb(0 0 0 / .8); }
+  .ph { height: 100%; border-radius: 34px; overflow: hidden; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 14px;
+        background: var(--t-glow, none), var(--t-bg); color: var(--t-ink); font: 400 12px/1.35 var(--font-text); transition: background-color .4s ease, color .4s ease; }
+  .ph__top { display: flex; align-items: center; justify-content: space-between; color: var(--t-ink); font-size: 14px; }
+  .ph__seg { display: flex; padding: 3px; border-radius: 99px; border: 1px solid var(--t-bd); font-size: 11px; }
+  .ph__seg b { background: var(--t-pb); color: var(--t-pi); border-radius: 99px; padding: 3px 10px; font-weight: 600; } .ph__seg i { font-style: normal; color: var(--t-mu); padding: 3px 10px; }
+  .ph__art { display: grid; place-items: center; padding-top: 4px; }
+  .ph__art .cv { width: 196px; height: 196px; border-radius: var(--t-art); transition: border-radius .45s cubic-bezier(.22,1,.36,1), clip-path .45s ease; }
+  .ph[data-cut] .ph__art .cv { clip-path: polygon(14% 0, 100% 0, 100% 86%, 86% 100%, 0 100%, 0 14%); }
+  .ph[data-vinyl] .ph__art .cv { box-shadow: 0 0 0 14px #1a1214, 0 0 0 15px #3a2a2e; transform: scale(.86); }
+  .ph__card { padding: 12px 14px; border-radius: 16px; background: var(--t-sf); border: 1px solid var(--t-bd); }
+  .ph__card small { color: var(--t-mu); font-size: 10px; }
+  .ph__title { font-family: var(--t-ff), var(--font-display); font-weight: var(--t-fw); font-style: var(--t-fs); text-transform: var(--t-case); font-size: 25px; line-height: 1.05; letter-spacing: -.01em; margin-top: 2px; color: var(--t-ink); }
+  .ph__artist { color: var(--t-mu); margin-top: 2px; }
+  .ph__chips { display: flex; gap: 6px; margin-top: 8px; } .ph__chips span { font-size: 10px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--t-bd); }
+  .ph__chips span:first-child { background: var(--t-ac); color: var(--t-pi); border-color: transparent; }
+  .ph[data-tema="aurora"] .ph__chips span:first-child { color: #120E2B; }
+  .ph__bar { position: relative; height: 4px; border-radius: 4px; background: var(--t-tr); margin-top: 12px; }
+  .ph__bar i { position: absolute; inset: 0 84% 0 0; border-radius: 4px; background: linear-gradient(90deg, var(--t-fl)); }
+  .ph__bar i::after { content: ""; position: absolute; right: -5px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--t-ac); }
+  .ph__time { display: flex; justify-content: space-between; color: var(--t-mu); font-size: 10px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .ph__ctl { display: flex; align-items: center; justify-content: space-between; padding: 0 6px; color: var(--t-ink); }
+  .ph__ctl svg { width: 18px; height: 18px; }
+  .ph__play { width: 54px; height: 54px; background: var(--t-pb); border-radius: var(--t-play); display: grid; place-items: center; transition: border-radius .45s cubic-bezier(.22,1,.36,1); }
+  .ph__play::before { content: ""; border-left: 15px solid var(--t-pi); border-top: 9px solid transparent; border-bottom: 9px solid transparent; margin-left: 4px; }
+  .ph[data-cut] .ph__play { clip-path: polygon(22% 0, 100% 0, 100% 78%, 78% 100%, 0 100%, 0 22%); }
+  .ph[data-skew] .ph__play { transform: skewX(-12deg); }
+  .ph__tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: auto; }
+  .ph__tabs span { text-align: center; padding: 7px 0; border-radius: 99px; border: 1px solid var(--t-bd); font-size: 11px; color: var(--t-ink); }
+  @media (max-width: 1023px) { .phone-col { margin-top: var(--s-6); } }
+  @media (max-width: 639px) { .tema { grid-template-columns: 1fr; gap: 6px; } .tema__sw { height: 28px; } .tema__t small { display: none; } #temas { --hm: 2 } }
+
+  /* novedades: la línea de versiones */
+  .rail { list-style: none; padding: 0; margin: var(--s-6) 0 0; }
+  .rail > li { display: grid; align-content: start; gap: var(--s-2); }
+  .rail__dot { position: relative; height: 9px; margin: var(--s-2) 0 var(--s-3); }
+  .rail__dot::before { content: ""; position: absolute; left: 0; top: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+  .rail__dot::after { content: ""; position: absolute; left: 17px; right: -24px; top: 4px; height: 1px; background: var(--line); }
+  .rail > li:last-child .rail__dot::after { display: none; }
+  .rail > li.is-next .rail__dot::before { background: var(--aurora-grad); }
+  .rail p { margin: 0; }
+  .showcase { margin-top: var(--s-6); padding: var(--s-6) var(--s-5); border-radius: var(--r-lg); background: var(--ground-bg); display: grid; place-items: center; }
+  .upd { width: min(480px, 100%); padding: 20px; }
+  .upd__head { display: grid; grid-template-columns: 42px 1fr; gap: 12px; align-items: center; }
+  .upd__head img { width: 42px; height: 42px; border-radius: 12px; }
+  .upd__head b { display: block; font: 600 20px/1.2 var(--font-display); } .upd__head span { color: #a99ba5; }
+  .upd__notes { margin-top: 14px; padding: 12px; border-radius: 12px; background: rgb(255 255 255 / .06); line-height: 1.7; }
+  .upd__bar { height: 6px; border-radius: 6px; background: rgb(255 255 255 / .12); margin-top: 14px; } .upd__bar i { display: block; width: 64%; height: 100%; border-radius: 6px; background: #ff4f9a; }
+  .upd__btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; font-size: 12px; }
+  .upd__btns span, .upd__btns u { padding: 6px 12px; border-radius: 99px; border: 1px solid rgb(255 255 255 / .2); text-decoration: none; }
+  .upd__btns u { background: #fff; color: #1a1018; font-weight: 600; border-color: #fff; }
+  .rel { position: absolute; left: 20px; right: 20px; top: 24px; }
+  .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .swatches i { aspect-ratio: 1; border-radius: 10px; box-shadow: 0 0 0 1px rgb(0 0 0 / .06); }
+  .toast { display: grid; grid-template-columns: 36px 1fr; gap: 4px 12px; align-items: center; padding: 14px; }
+  .toast img { width: 36px; height: 36px; border-radius: 10px; grid-row: 1 / span 2; }
+  .toast b { font-weight: 600; font-size: 14px; } .toast span { color: #a99ba5; font-size: 12px; }
+  .toast u { grid-column: 1 / -1; justify-self: end; text-decoration: none; margin-top: 8px; font-size: 12px; font-weight: 600; background: #fff; color: #1a1018; padding: 5px 12px; border-radius: 99px; }
+  .grid4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .grid4 span { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; padding: 6px; border-radius: 10px; background: rgb(255 255 255 / .06); font-size: 12px; }
+  .grid4 .cv { width: 34px; height: 34px; }
+  .soon { display: flex; gap: 10px; align-items: center; padding: 14px; font-size: 13px; }
+
+  /* descargas */
+  .dl-rows { list-style: none; padding: 0; margin: var(--s-6) 0 0; display: grid; }
+  .dl-rows li { display: grid; grid-template-columns: 1fr auto; gap: var(--s-4); align-items: center; padding: var(--s-4) 0; border-top: 1px solid var(--line); }
+  .dl-rows li { transition: background-color .2s ease; border-radius: var(--r-sm); } .dl-rows li:hover { background: var(--g-alt, rgb(0 0 0 / .04)); }
+  .dl-rows li:last-child { border-bottom: 1px solid var(--line); }
+  .dl-rows b { display: flex; align-items: center; gap: var(--s-2); font-weight: 500; font-size: 18px; } .dl-rows b img { width: 24px; height: 24px; } .dl-rows small { color: var(--muted); font-size: 14px; }
+  #descargas .frame__img { object-position: 0 0; }
+
+  @media (min-width: 1024px) and (max-width: 1279px) { #funciones .panel { --p-h: 320px; } }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .rail > li { grid-column: span 6; }
+    .rail__dot::after { display: none; }
+  }
+  @media (max-width: 1023px) {
+    .aw__body { grid-template-columns: 1fr; } .aw__list { display: none; }
+  }
+  @media (max-width: 639px) {
+    .aw__now { grid-template-columns: 1fr; padding: 14px; } .aw__now .cv { width: 100%; height: 120px; }
+    .aw__chips { display: none; } .lyr { font-size: 16px; }  .aw__ctl { display: none; }
+    .aw__bar .sp ~ span { display: none; }
+    #funciones .panel { --p-h: 212px; } .mini--lyr .lyr__l:nth-child(n+5) { display: none; } #funciones .stage > .at-rise { --ay-sm: 8px; }
+    #funciones .eq-panel { padding: 10px; } .eq { padding: 10px 12px; } .eq__head, .eq__chips .eq__chip:nth-child(n+5) { display: none; }
+    .eq__plot { height: 104px; margin: 0 0 8px; } .eq__curve { height: 84px; } .eq__b em { height: 84px; } .eq__b i { top: calc(42px - var(--v, 0) * 2.1px); }
+    #novedades { --hm: 2 } .showcase { padding: var(--s-4); }
+    .upd__btns span:first-child { display: none; }
+    .dl-rows li { grid-template-columns: 1fr; }
+    .hero--centred .pill { justify-self: stretch; justify-content: center; }
+    #tecnologia .frame { aspect-ratio: 1; } #tecnologia .facts { display: none; }
+    #descargas .frame { display: none; }
+    .faq__item:nth-child(n+5) { display: none; }
+    .rail__dot::after { display: none; }
+  }
+</style>
+</head>
+<body>
+<!-- type: software
+     deal: hero centred, nav nav-centre (nav-cards repartido de nuevo: no hay fotografías para sus tarjetas), close close-word,
+     footer footer-dark, rhythm dark-band, buttons tonal, mark: el logo propio de Aurora, ground sky
+     palette card-pastels (la primera, verde, chocaba con el logo rosa y morado de Aurora), type gabarito, radius round
+     effect gradient-mesh (marco del héroe), card ground painterly-landscape
+     moments: letters-assemble en #sin-conexion -->
+
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Saltar al contenido</a>
+    <a class="nav__logo" href="#top" aria-label="Aurora, inicio"><img class="brand-logo" src="img/marca/aurora-logo-color.svg" alt="Aurora" width="160" height="35"></a>
+    <nav class="nav__links" aria-label="Principal">
+      <div class="nav__item"><a class="nav__link" href="#funciones">Funciones</a></div>
+      <div class="nav__item"><a class="nav__link" href="#temas">Temas</a></div>
+      <div class="nav__item"><a class="nav__link" href="#tecnologia">Tecnología</a></div>
+      <div class="nav__item"><a class="nav__link" href="#novedades">Novedades</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#descargas">Descargar Aurora</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menú">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="#novedades"><span>Versión 0.4.0</span><span class="muted">Android, Linux y Windows</span></a>
+        <h1 id="hero-h"><img class="h1-icon" src="img/marca/aurora-icono-app.svg" alt="" width="64" height="64"> Reproductor de música y video gratis</h1>
+        <p class="hero__lead">Aurora reproduce las canciones y los videos que guardas en tu teléfono o tu PC, con letra sincronizada, 12 temas y widgets. De código abierto y sin anuncios.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#descargas">Descargar Aurora</a><a class="btn btn--secondary" href="https://github.com/lial97/proyecto-aurora-app">Ver el código</a></div>
+      </div>
+      <div class="hero__window" role="img" aria-label="Aurora en el PC: el menú y tus listas a la izquierda, Inicio con tu mezcla del día y lo que sigues escuchando, y a la derecha la canción Neón en la piel sonando con su letra">
+        <div class="ly-piece ui scale-box" data-w="1280" data-h="800" id="app-desk">
+          <div class="dk" aria-hidden="true">
+  <aside class="dk__side">
+    <div class="dk__logo"><img src="img/marca/aurora-icono-app.svg" alt="">Aurora</div>
+    <nav class="dk__nav"><span class="is-on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</span><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M9 4v16M14 4l5 16"/></svg>Biblioteca</span><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Videos</span><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Buscar</span><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Ajustes</span></nav>
+    <div class="dk__lh"><span>Tus listas</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>
+    <div class="dk__pl"><i class="pg1"></i><span><b>Mezcla nocturna</b><small>8 canciones</small></span></div>
+    <div class="dk__pl"><i class="pg2"></i><span><b>Para concentrarte</b><small>4 canciones</small></span></div>
+    <div class="dk__pl"><i class="pg3"></i><span><b>Energía</b><small>4 canciones</small></span></div>
+    <div class="dk__pl"><i class="pg4"></i><span><b>Descubrimientos</b><small>3 canciones</small></span></div>
+  </aside>
+  <main class="dk__main">
+    <div class="dk__top"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="dk__search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Busca canciones, artistas o videos</span></div>
+    <small class="dk__date">Martes, 1 de diciembre</small>
+    <div class="dk__h1">Buenas noches</div>
+    <div class="dk__chips"><span class="is-on">Todo</span><span>Música</span><span>Mezclas</span></div>
+    <div class="dk__mix">
+      <div class="dk__mixart"><span class="cv cv--sol"></span><span class="cv cv--circ"></span><span class="cv cv--franja"></span><span class="cv cv--ola"></span></div>
+      <div class="dk__mixt"><small>TU MEZCLA DE HOY</small><b>Synth pop y Dream pop</b><span>25 canciones · según lo que más escuchas</span>
+        <div class="dk__mixb"><span class="dk__btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Reproducir</span><em>¿Te gustó?</em><span class="dk__pill">Sí</span><span class="dk__pill">No</span></div></div>
+    </div>
+    <div class="dk__sh"><b>Sigue escuchando</b><span>Ver todo</span></div>
+    <div class="dk__cards"><div class="dk__card"><span class="cv cv--sol"></span><b>Neón en la piel</b><span>Cielo Prisma</span></div><div class="dk__card"><span class="cv cv--ola"></span><b>Agua de coco</b><span>Tropicanta</span></div><div class="dk__card"><span class="cv cv--nota"><em class="nt">♪</em></span><b>Ventana abierta</b><span>Ana Brisa</span></div><div class="dk__card"><span class="cv cv--franja"></span><b>Calle sin nombre</b><span>Los Imanes</span></div><div class="dk__card"><span class="cv cv--circ"></span><b>Satélite</b><span>Mar Abierto</span></div></div>
+    <div class="dk__sh"><b>Tus mezclas</b></div>
+    <div class="dk__mixes"><span><i class="pg1"></i>Mezcla nocturna</span><span><i class="pg2"></i>Para concentrarte</span><span><i class="pg3"></i>Energía</span><span><i class="pg4"></i>Descubrimientos</span></div>
+    <div class="dk__sh"><b>Escuchado hace poco</b></div>
+    <div class="dk__table"><div class="dk__tr dk__th"><span>#</span><span>Título</span><span>Álbum</span><span>Duración</span></div>
+      <div class="dk__tr"><span>1</span><span><i class="cv cv--sol"></i><b>Neón en la piel</b><small>Cielo Prisma</small></span><span>Luz de madrugada</span><span>3:48</span></div>
+      <div class="dk__tr"><span>2</span><span><i class="cv cv--ola"></i><b>Agua de coco</b><small>Tropicanta</small></span><span>Brisa salada</span><span>3:05</span></div></div>
+  </main>
+  <aside class="dk__now">
+    <div class="dk__nh"><b>Reproduciendo</b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></div>
+    <span class="cv cv--sol dk__big"></span>
+    <div class="dk__nt"><b>Neón en la piel</b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></div>
+    <small class="dk__na">Cielo Prisma</small>
+    <div class="dk__lyr"><div class="dk__lh2"><small>Letra</small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></div>
+      <div class="dk__lines" data-ly-steps="1100"><p class="past">y yo me pierdo un poco, como quiso</p><p>Neón en la piel, no me sueltes<span data-step>Neón en la piel, no me sueltes</span></p><p>que el amanecer todavía no llega<span data-step>que el amanecer todavía no llega</span></p><p>neón en la piel, si te vas, vuelve<span data-step>neón en la piel, si te vas, vuelve</span></p></div></div>
+    <div class="dk__sh dk__sh--s"><b>A continuación</b></div>
+    <div class="dk__q"><span class="cv cv--franja"></span><span><b>Calle sin nombre</b><small>Los Imanes</small></span></div>
+    <div class="dk__q"><span class="cv cv--circ"></span><span><b>Satélite</b><small>Mar Abierto</small></span></div>
+  </aside>
+  <footer class="dk__bar">
+    <div class="dk__bl"><span class="cv cv--sol"></span><span><b>Neón en la piel</b><small>Cielo Prisma</small></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8M18 15v6M15 18h6"/></svg></div>
+    <div class="dk__bc"><div class="dk__ctl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3l9 10h4M3 17h3l3-3.3M14 7h5M17 4l3 3-3 3M17 14l3 3-3 3"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5 9 12l9 7z" fill="currentColor"/></svg><span class="dk__pp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7z" fill="currentColor"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V8h14l-3-3M20 13v3H6l3 3"/></svg></div><div class="dk__prog"><small>1:27</small><i><u></u></i><small>3:48</small></div></div>
+    <div class="dk__br"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 11h11M4 16h7M17 13v7l4-3.5z"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><i class="dk__vol"><u></u></i></div>
+  </footer>
+</div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="funciones" aria-labelledby="funciones-h">
+    <div class="wrap">
+      <div class="section-head section-head--row">
+        <h2 id="funciones-h">Todo lo que hace Aurora. <span class="muted">Con tus archivos, sin pedirte nada.</span></h2>
+        <button class="feat__pause" type="button" aria-pressed="false" aria-label="Pausar las funciones"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg></button>
+      </div>
+      <div class="feats" data-feats>
+        <article class="feat is-on" id="feat-lrc" role="tabpanel" aria-labelledby="tab-lrc">
+          <div class="feat__text">
+            <p class="feat__n">01 / 08</p>
+            <h3>Letra sincronizada</h3>
+            <p class="feat__sub">Sigue la canción línea por línea</p>
+            <p>Aurora lee el archivo .lrc que está junto a la canción o busca la letra en LRCLIB. Después la guarda como .lrc para que funcione sin internet y también en otros reproductores.</p>
+            <ul class="feat__facts"><li>Archivos .lrc locales primero</li><li>Guardado automático junto a la canción</li></ul>
+          </div>
+          <div class="feat__vis" role="img" aria-label="Letra sincronizada en Aurora">
+            <div class="ui scale-box" data-w="560" data-h="420"><div class="fv fv--lrc">
+  <div class="lrcfile"><div class="lrcfile__bar"><span class="lrcfile__ic">LRC</span>Neón en la piel.lrc</div>
+<pre><i class="tg">[</i>ti:Neón en la piel<i class="tg">]</i>
+<i class="tg">[</i>ar:Cielo Prisma<i class="tg">]</i>
+<i class="tg">[</i>00:23.00<i class="tg">]</i>y yo me pierdo un poco, como quiso
+<b><i class="tg">[</i>00:29.00<i class="tg">]</i>Neón en la piel, no me sueltes</b>
+<i class="tg">[</i>00:34.00<i class="tg">]</i>que el amanecer todavía no llega
+<i class="tg">[</i>00:39.00<i class="tg">]</i>neón en la piel, si te vas, vuelve</pre></div>
+  <div class="karaoke"><small>Letra sincronizada · 0:29</small>
+    <p class="past">y yo me pierdo un poco, como quiso</p><p class="now"><span>Neón en la piel, no me sueltes</span></p><p>que el amanecer todavía no llega</p><p>neón en la piel, si te vas, vuelve</p></div>
+</div></div>
+          </div>
+        </article>
+        <article class="feat" id="feat-datos" role="tabpanel" aria-labelledby="tab-datos" hidden>
+          <div class="feat__text">
+            <p class="feat__n">02 / 08</p>
+            <h3>Corrección de datos</h3>
+            <p class="feat__sub">Arregla los archivos “00000.mp3”</p>
+            <p>Escribe el título y el artista, y Aurora busca en MusicBrainz el álbum, el año, el género y la portada. Puedes guardar los datos en la app o en las etiquetas del archivo.</p>
+            <ul class="feat__facts"><li>Portadas de Cover Art Archive</li><li>Solo envía el título y el artista</li></ul>
+          </div>
+          <div class="feat__vis" role="img" aria-label="Corrección de datos en Aurora">
+            <div class="ui scale-box" data-w="560" data-h="420"><div class="fv fv--datos">
+  <div class="fixrow fixrow--bad"><span class="cv cv--blank">?</span><span><b>00000.mp3</b><small>Artista desconocido · Sin álbum</small></span><span class="tag">Datos dudosos</span></div>
+  <div class="fixarrow">Buscando en MusicBrainz…</div>
+  <div class="fixres"><span class="cv cv--sol"></span><span><b>Neón en la piel</b><small>Cielo Prisma · Luz de madrugada · 2026</small></span><span class="score">98 %</span></div>
+  <div class="fixres fixres--dim"><span class="cv cv--circ"></span><span><b>Neón en la piel (en vivo)</b><small>Cielo Prisma · En la calle · 2025</small></span><span class="score">71 %</span></div>
+  <div class="fixbtns"><span>Usar la portada del disco</span><u>Guardar</u></div>
+</div></div>
+          </div>
+        </article>
+        <article class="feat" id="feat-listas" role="tabpanel" aria-labelledby="tab-listas" hidden>
+          <div class="feat__text">
+            <p class="feat__n">03 / 08</p>
+            <h3>Listas con canciones y videos</h3>
+            <p class="feat__sub">Mezcla audio y video en una lista</p>
+            <p>Crea listas desde toda tu biblioteca, con un filtro para Todo, Canciones o Videos. Los videos de una lista se abren a pantalla completa.</p>
+            <ul class="feat__facts"><li>Reordenar y renombrar</li><li>Seleccionar todo lo visible</li></ul>
+          </div>
+          <div class="feat__vis" role="img" aria-label="Listas con canciones y videos en Aurora">
+            <div class="ui scale-box" data-w="560" data-h="420"><div class="fv fv--listas">
+  <div class="sel__head"><b>Nueva lista: Mezcla nocturna</b><span class="sel__count">3 elegidos</span></div>
+  <div class="sel__tabs"><span class="is-on">Todo</span><span>Canciones</span><span>Videos</span></div>
+  <div class="sel__row is-on"><i class="chk"></i><span class="cv cv--sol"></span><span><b>Neón en la piel</b><small>Cielo Prisma · 3:48</small></span></div>
+  <div class="sel__row is-on"><i class="chk"></i><span class="cv cv--sol cv--vid"></span><span><b>Neón en la piel (video oficial)</b><small>Video · 3:56</small></span></div>
+  <div class="sel__row"><i class="chk"></i><span class="cv cv--franja"></span><span><b>Calle sin nombre</b><small>Los Imanes · 3:21</small></span></div>
+  <div class="sel__row is-on"><i class="chk"></i><span class="cv cv--circ"></span><span><b>Satélite</b><small>Mar Abierto · 4:12</small></span></div>
+  <div class="sel__btn">Crear lista con 3</div>
+</div></div>
+          </div>
+        </article>
+        <article class="feat" id="feat-widgets" role="tabpanel" aria-labelledby="tab-widgets" hidden>
+          <div class="feat__text">
+            <p class="feat__n">04 / 08</p>
+            <h3>Widgets y pantalla de bloqueo</h3>
+            <p class="feat__sub">Controla la música sin abrir la app</p>
+            <p>Tres widgets de Android en 4×2, 4×1 y 2×2, que siguen el tema de la app o los colores del fondo, más controles en la pantalla de bloqueo.</p>
+            <ul class="feat__facts"><li>Me gusta y Aleatorio en todas partes</li><li>Muestran la última canción tras reiniciar</li></ul>
+          </div>
+          <div class="feat__vis" role="img" aria-label="Widgets y pantalla de bloqueo en Aurora">
+            <div class="ui scale-box" data-w="560" data-h="420"><div class="fv fv--widgets">
+  <div class="home">
+    <div class="w42"><span class="cv cv--sol"></span><div><b>Neón en la piel</b><small>Cielo Prisma</small><i class="wbar"><u></u></i><span class="wctl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5 9 12l9 7z" fill="currentColor"/></svg><span class="wpp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7z" fill="currentColor"/></svg></span></div></div>
+    <div class="w41"><span class="cv cv--circ"></span><span><b>Satélite</b><small>Mar Abierto</small></span><span class="wctl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5 9 12l9 7z" fill="currentColor"/></svg><span class="wpp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7z" fill="currentColor"/></svg></span></div>
+    <div class="w22"><span class="cv cv--ola"></span><span class="w22__t"><b>Agua de coco</b><small>Tropicanta</small></span><span class="wpp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></div>
+    <div class="lock"><small>Pantalla de bloqueo</small><b>21:47</b><span class="lock__card"><span class="cv cv--sol"></span><span><b>Neón en la piel</b><small>Cielo Prisma</small></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></span></div>
+  </div>
+</div></div>
+          </div>
+        </article>
+        <article class="feat" id="feat-eq" role="tabpanel" aria-labelledby="tab-eq" hidden>
+          <div class="feat__text">
+            <p class="feat__n">05 / 08</p>
+            <h3>Ecualizador de 10 bandas</h3>
+            <p class="feat__sub">Ajusta el sonido a tu gusto</p>
+            <p>18 ajustes listos, como Rock, Pop o Graves, o tus propias bandas. Aurora baja el preamplificador para que el sonido nunca sature. Prueba un ajuste.</p>
+            <ul class="feat__facts"><li>Funciona en Android, Linux y Windows</li><li>Tus cambios se guardan</li></ul>
+          </div>
+          <div class="feat__vis" role="img" aria-label="Ecualizador de 10 bandas en Aurora">
+            <div class="ui scale-box" data-w="560" data-h="420"><div class="fv fv--eq"><div class="ui eq" id="eq">
+              <div class="eq__head"><span class="eq__sw" aria-hidden="true"></span><b>Activado</b><span class="eq__sp"></span><span class="eq__note">Sin saturar</span></div>
+              <div class="eq__plot" role="img" aria-label="Las diez bandas del ecualizador de Aurora, de 31 Hz a 16 kHz">
+                <svg class="eq__curve" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path d=""/></svg>
+                <div class="eq__bands" aria-hidden="true"><div class="eq__b"><em></em><i></i><small>31</small></div><div class="eq__b"><em></em><i></i><small>62</small></div><div class="eq__b"><em></em><i></i><small>125</small></div><div class="eq__b"><em></em><i></i><small>250</small></div><div class="eq__b"><em></em><i></i><small>500</small></div><div class="eq__b"><em></em><i></i><small>1K</small></div><div class="eq__b"><em></em><i></i><small>2K</small></div><div class="eq__b"><em></em><i></i><small>4K</small></div><div class="eq__b"><em></em><i></i><small>8K</small></div><div class="eq__b"><em></em><i></i><small>16K</small></div></div>
+              </div>
+              <div class="eq__chips" role="group" aria-label="Ajustes del ecualizador"><button type="button" class="eq__chip" data-eq="0,0,0,0,0,0,0,0,0,0" aria-pressed="false">Plano</button><button type="button" class="eq__chip is-on" data-eq="8,4.8,-5.6,-8,-3.2,4,8.8,11.2,11.2,11.2" aria-pressed="true">Rock</button><button type="button" class="eq__chip" data-eq="-1.6,4.8,7.2,8,5.6,0,-2.4,-2.4,-1.6,-1.6" aria-pressed="false">Pop</button><button type="button" class="eq__chip" data-eq="-8,9.6,9.6,5.6,1.6,-4,-8,-10.4,-11.2,-11.2" aria-pressed="false">Graves</button><button type="button" class="eq__chip" data-eq="0,0,0,0,0,0,-7.2,-7.2,-7.2,-9.6" aria-pressed="false">Clásica</button><button type="button" class="eq__chip" data-eq="8,5.6,0,-5.6,-4.8,0,8,9.6,9.6,8.8" aria-pressed="false">Techno</button></div>
+            </div></div></div>
+          </div>
+        </article>
+        <article class="feat" id="feat-carpetas" role="tabpanel" aria-labelledby="tab-carpetas" hidden>
+          <div class="feat__text">
+            <p class="feat__n">06 / 08</p>
+            <h3>Solo las carpetas que eliges</h3>
+            <p class="feat__sub">Tu teléfono sigue siendo tuyo</p>
+            <p>Aurora no recorre todo el almacenamiento: lee solo las carpetas que tú eliges. Nunca toma las notas de voz de WhatsApp, la cámara ni tus documentos.</p>
+            <ul class="feat__facts"><li>Vigila los cambios en tus carpetas</li><li>Sin cuentas ni estadísticas</li></ul>
+          </div>
+          <div class="feat__vis" role="img" aria-label="Solo las carpetas que eliges en Aurora">
+            <div class="ui scale-box" data-w="560" data-h="420"><div class="fv fv--carpetas">
+  <div class="fold__h"><b>Carpetas de tu música</b><small>Aurora solo lee estas</small></div>
+  <div class="fold"><i class="fico"></i><span><b>Música</b><small>Almacenamiento interno/Music · 412 archivos</small></span><i class="ok">✓</i></div>
+  <div class="fold"><i class="fico"></i><span><b>Conciertos</b><small>Descargas/Conciertos · 18 videos</small></span><i class="ok">✓</i></div>
+  <div class="fold fold--no"><i class="fico"></i><span><b>WhatsApp</b><small>Notas de voz y audios del chat</small></span><i class="no">Nunca</i></div>
+  <div class="fold fold--no"><i class="fico"></i><span><b>Cámara y capturas</b><small>Fotos y videos personales</small></span><i class="no">Nunca</i></div>
+  <div class="fold__add">+ Elegir otra carpeta</div>
+</div></div>
+          </div>
+        </article>
+        <article class="feat" id="feat-mezcla" role="tabpanel" aria-labelledby="tab-mezcla" hidden>
+          <div class="feat__text">
+            <p class="feat__n">07 / 08</p>
+            <h3>Tu mezcla del día</h3>
+            <p class="feat__sub">Una lista nueva cada mañana</p>
+            <p>Cada día arma una mezcla con los géneros que más escuchas. Después de tres canciones te pregunta si te gustó y, si dices que sí, la guarda en tus listas.</p>
+            <ul class="feat__facts"><li>Nombre según tus géneros</li><li>Mañana tendrás otra</li></ul>
+          </div>
+          <div class="feat__vis" role="img" aria-label="Tu mezcla del día en Aurora">
+            <div class="ui scale-box" data-w="560" data-h="420"><div class="fv fv--mezcla">
+  <div class="mixbig"><div class="dk__mixart"><span class="cv cv--sol"></span><span class="cv cv--circ"></span><span class="cv cv--franja"></span><span class="cv cv--ola"></span></div>
+    <div><small>TU MEZCLA DE HOY</small><b>Synth pop y Dream pop</b><span>25 canciones según lo que más escuchas</span></div></div>
+  <div class="ask"><b>¿Te gustó la mezcla de hoy?</b><span>Si te gustó, la guardamos en tus listas. Si no, mañana tendrás otra.</span><div class="ask__b"><span>No</span><u>Sí, guardarla</u></div></div>
+</div></div>
+          </div>
+        </article>
+        <article class="feat" id="feat-pip" role="tabpanel" aria-labelledby="tab-pip" hidden>
+          <div class="feat__text">
+            <p class="feat__n">08 / 08</p>
+            <h3>Video en una ventanita</h3>
+            <p class="feat__sub">Sigue viendo mientras usas otra app</p>
+            <p>Si sales de Aurora con un video sonando, sigue en una ventanita del sistema con reproducir y pausa. En el PC, el video sigue en segundo plano.</p>
+            <ul class="feat__facts"><li>Pantalla completa en horizontal</li><li>Modo solo audio</li></ul>
+          </div>
+          <div class="feat__vis" role="img" aria-label="Video en una ventanita en Aurora">
+            <div class="ui scale-box" data-w="560" data-h="420"><div class="fv fv--pip">
+  <div class="pipphone"><div class="pipscreen"><small>Inicio del teléfono</small><div class="apps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pipwin"><span class="cv cv--sol"></span><span class="pipctl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5 9 12l9 7z" fill="currentColor"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7z" fill="currentColor"/></svg></span></div></div></div>
+  <div class="pipnote"><b>El video sigue en una ventanita</b><span>Sal de la app y continúa sobre lo que estés usando. Ciérrala y pasa a solo audio.</span></div>
+</div></div>
+          </div>
+        </article>
+      </div>
+      <div class="ftabs" role="tablist" aria-label="Funciones de Aurora"><button class="ftab is-on" type="button" role="tab" id="tab-lrc" aria-controls="feat-lrc" aria-selected="true"><span>Letra sincronizada</span><i><u></u></i></button><button class="ftab" type="button" role="tab" id="tab-datos" aria-controls="feat-datos" aria-selected="false"><span>Corrección de datos</span><i><u></u></i></button><button class="ftab" type="button" role="tab" id="tab-listas" aria-controls="feat-listas" aria-selected="false"><span>Listas con canciones y videos</span><i><u></u></i></button><button class="ftab" type="button" role="tab" id="tab-widgets" aria-controls="feat-widgets" aria-selected="false"><span>Widgets y pantalla de bloqueo</span><i><u></u></i></button><button class="ftab" type="button" role="tab" id="tab-eq" aria-controls="feat-eq" aria-selected="false"><span>Ecualizador de 10 bandas</span><i><u></u></i></button><button class="ftab" type="button" role="tab" id="tab-carpetas" aria-controls="feat-carpetas" aria-selected="false"><span>Solo las carpetas que eliges</span><i><u></u></i></button><button class="ftab" type="button" role="tab" id="tab-mezcla" aria-controls="feat-mezcla" aria-selected="false"><span>Tu mezcla del día</span><i><u></u></i></button><button class="ftab" type="button" role="tab" id="tab-pip" aria-controls="feat-pip" aria-selected="false"><span>Video en una ventanita</span><i><u></u></i></button></div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="temas" aria-labelledby="temas-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-7">
+          <h2 id="temas-h">12 temas con forma propia</h2>
+          <p class="t-lead">Cada tema cambia los colores, las fuentes y la forma de las portadas y los botones. Toca uno para verlo.</p>
+          <div class="temas" role="group" aria-label="Temas de Aurora">
+          <button class="tema is-on" type="button" aria-pressed="true" data-tema="aurora" data-bg="#120E2B" data-sf="rgba(255,255,255,.10)" data-bd="rgba(255,255,255,.18)" data-ink="#F2EEFF" data-mu="rgba(242,238,255,.62)" data-ac="#FF5FA2" data-pb="#F2EEFF" data-pi="#120E2B" data-tr="rgba(255,255,255,.2)" data-fl="#FF5FA2,#FF5FA2" data-ff="'Syne'" data-fw="800" data-fs="normal" data-art="26px" data-play="50%" data-case="none" data-glow="1"><span class="tema__sw" aria-hidden="true"><i style="background:#120E2B"></i><i style="background:#120E2B"></i><i style="background:#FF5FA2"></i><i style="background:#F2EEFF"></i><i style="background:#F2EEFF"></i></span><span class="tema__t"><b>Aurora</b><small>Cambia con cada canción</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="poster" data-bg="#EDEBFF" data-sf="transparent" data-bd="#1F2BFF" data-ink="#1F2BFF" data-mu="rgba(31,43,255,.68)" data-ac="#1F2BFF" data-pb="#1F2BFF" data-pi="#EDEBFF" data-tr="#D3D0FF" data-fl="#1F2BFF,#1F2BFF" data-ff="'Archivo'" data-fw="900" data-fs="normal" data-art="0" data-play="0" data-case="lowercase"><span class="tema__sw" aria-hidden="true"><i style="background:#EDEBFF"></i><i style="background:#D3D0FF"></i><i style="background:#1F2BFF"></i><i style="background:#1F2BFF"></i><i style="background:#1F2BFF"></i></span><span class="tema__t"><b>Póster</b><small>Gráfico y directo</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="petalo" data-bg="#FBEEF1" data-sf="#FFFFFF" data-bd="#F4D9E1" data-ink="#4A2B3A" data-mu="#9A7383" data-ac="#E0567A" data-pb="#E0567A" data-pi="#FFFFFF" data-tr="#F4D9E1" data-fl="#B9A3E3,#E0567A" data-ff="'Fraunces'" data-fw="600" data-fs="italic" data-art="50% 50% 22px 22px / 38% 38% 22px 22px" data-play="50%" data-case="none"><span class="tema__sw" aria-hidden="true"><i style="background:#FBEEF1"></i><i style="background:#FFFFFF"></i><i style="background:#E0567A"></i><i style="background:#E0567A"></i><i style="background:#4A2B3A"></i></span><span class="tema__t"><b>Pétalo</b><small>Suave, rosas y lilas</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="seda" data-bg="#1E0F18" data-sf="rgba(232,201,160,.06)" data-bd="rgba(232,201,160,.32)" data-ink="#F6E9DD" data-mu="rgba(246,233,221,.6)" data-ac="#E8C9A0" data-pb="#E8C9A0" data-pi="#1E0F18" data-tr="rgba(232,201,160,.18)" data-fl="#F08BA8,#E8C9A0" data-ff="'Cormorant'" data-fw="600" data-fs="italic" data-art="50%" data-play="50%" data-case="none"><span class="tema__sw" aria-hidden="true"><i style="background:#1E0F18"></i><i style="background:#1E0F18"></i><i style="background:#E8C9A0"></i><i style="background:#E8C9A0"></i><i style="background:#F6E9DD"></i></span><span class="tema__t"><b>Seda</b><small>Ciruela y dorado</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="carbono" data-bg="#121417" data-sf="#1B1E22" data-bd="#2C3138" data-ink="#E3E7EC" data-mu="#8A929C" data-ac="#FF7A1A" data-pb="#FF7A1A" data-pi="#121417" data-tr="#2C3138" data-fl="#FF7A1A,#FF7A1A" data-ff="'Chakra Petch'" data-fw="600" data-fs="normal" data-art="3px" data-play="3px" data-case="uppercase" data-cut="1"><span class="tema__sw" aria-hidden="true"><i style="background:#121417"></i><i style="background:#1B1E22"></i><i style="background:#FF7A1A"></i><i style="background:#FF7A1A"></i><i style="background:#E3E7EC"></i></span><span class="tema__t"><b>Carbono</b><small>Técnico y preciso</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="estadio" data-bg="#0D1B2E" data-sf="#14263F" data-bd="#22395A" data-ink="#FFFFFF" data-mu="#9DB0C8" data-ac="#E63946" data-pb="#E63946" data-pi="#FFFFFF" data-tr="#22395A" data-fl="#FFD23F,#E63946" data-ff="'Bebas Neue'" data-fw="400" data-fs="normal" data-art="6px" data-play="4px" data-case="uppercase" data-skew="1"><span class="tema__sw" aria-hidden="true"><i style="background:#0D1B2E"></i><i style="background:#14263F"></i><i style="background:#E63946"></i><i style="background:#E63946"></i><i style="background:#FFFFFF"></i></span><span class="tema__t"><b>Estadio</b><small>Deportivo, letras grandes</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="bruma" data-bg="#ECEFEA" data-sf="#FFFFFF" data-bd="#DCE1DA" data-ink="#1F2A24" data-mu="#6B776F" data-ac="#2F7D6A" data-pb="#1F2A24" data-pi="#ECEFEA" data-tr="#D5DBD3" data-fl="#2F7D6A,#2F7D6A" data-ff="'Manrope'" data-fw="800" data-fs="normal" data-art="20px" data-play="50%" data-case="none"><span class="tema__sw" aria-hidden="true"><i style="background:#ECEFEA"></i><i style="background:#FFFFFF"></i><i style="background:#2F7D6A"></i><i style="background:#1F2A24"></i><i style="background:#1F2A24"></i></span><span class="tema__t"><b>Bruma</b><small>Tranquilo y legible</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="casete" data-bg="#E9B949" data-sf="#F6E7C8" data-bd="#3B2416" data-ink="#3B2416" data-mu="#5A3D22" data-ac="#1D524F" data-pb="#1D524F" data-pi="#F6E7C8" data-tr="rgba(59,36,22,.22)" data-fl="#3B2416,#3B2416" data-ff="'Shrikhand'" data-fw="400" data-fs="normal" data-art="8px" data-play="10px" data-case="none"><span class="tema__sw" aria-hidden="true"><i style="background:#E9B949"></i><i style="background:#F6E7C8"></i><i style="background:#1D524F"></i><i style="background:#1D524F"></i><i style="background:#3B2416"></i></span><span class="tema__t"><b>Casete</b><small>Retro, como una cinta</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="acuarela" data-bg="#FBF7F3" data-sf="#FFFFFF" data-bd="#EFE4EC" data-ink="#3D2C5E" data-mu="#6E5F88" data-ac="#7B57D1" data-pb="#7B57D1" data-pi="#FFFFFF" data-tr="#EBE2F5" data-fl="#F4A68A,#B79AF0,#7B57D1" data-ff="'DM Serif Display'" data-fw="400" data-fs="normal" data-art="58% 42% 55% 45% / 45% 55% 45% 55%" data-play="58% 42% 55% 45% / 45% 55% 45% 55%" data-case="none"><span class="tema__sw" aria-hidden="true"><i style="background:#FBF7F3"></i><i style="background:#FFFFFF"></i><i style="background:#7B57D1"></i><i style="background:#7B57D1"></i><i style="background:#3D2C5E"></i></span><span class="tema__t"><b>Acuarela</b><small>Lila, durazno y menta</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="bosque" data-bg="#122019" data-sf="#1A2C23" data-bd="#2A4236" data-ink="#E7EFE6" data-mu="#9DB5A6" data-ac="#E09452" data-pb="#E09452" data-pi="#122019" data-tr="#2A4236" data-fl="#6E9B6A,#E09452" data-ff="'Zilla Slab'" data-fw="700" data-fs="normal" data-art="10px" data-play="16px" data-case="none"><span class="tema__sw" aria-hidden="true"><i style="background:#122019"></i><i style="background:#1A2C23"></i><i style="background:#E09452"></i><i style="background:#E09452"></i><i style="background:#E7EFE6"></i></span><span class="tema__t"><b>Bosque</b><small>Verde profundo y cobre</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="grafito" data-bg="#141517" data-sf="#1E2023" data-bd="#2B2E33" data-ink="#F1F2F4" data-mu="#A0A4AC" data-ac="#8AB4FF" data-pb="#F1F2F4" data-pi="#141517" data-tr="#2E3136" data-fl="#8AB4FF,#8AB4FF" data-ff="'Figtree'" data-fw="800" data-fs="normal" data-art="18px" data-play="50%" data-case="none"><span class="tema__sw" aria-hidden="true"><i style="background:#141517"></i><i style="background:#1E2023"></i><i style="background:#8AB4FF"></i><i style="background:#F1F2F4"></i><i style="background:#F1F2F4"></i></span><span class="tema__t"><b>Grafito</b><small>Oscuro neutro y nítido</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="rockola" data-bg="#FFF4E2" data-sf="#FFFFFF" data-bd="#F0DCC0" data-ink="#2A1B1F" data-mu="#7A5F58" data-ac="#C81E35" data-pb="#C81E35" data-pi="#FFF4E2" data-tr="#F0DCC0" data-fl="#5DB8A4,#C81E35" data-ff="'Lobster'" data-fw="400" data-fs="normal" data-art="50%" data-play="99px" data-case="none" data-vinyl="1"><span class="tema__sw" aria-hidden="true"><i style="background:#FFF4E2"></i><i style="background:#FFFFFF"></i><i style="background:#C81E35"></i><i style="background:#C81E35"></i><i style="background:#2A1B1F"></i></span><span class="tema__t"><b>Rockola</b><small>Cereza, menta y vinilo</small></span></button>
+          </div>
+        </div>
+        <div class="span-4 start-9 phone-col">
+          <div class="phone" id="tema-phone" role="img" aria-label="La pantalla Reproduciendo de Aurora con el tema elegido">
+            <div class="ph" aria-hidden="true">
+              <div class="ph__top"><span>⌄</span><span class="ph__seg"><b>Canción</b><i>Sin video</i></span><span>···</span></div>
+              <div class="ph__art"><span class="cv cv--sol"></span></div>
+              <div class="ph__card">
+                <small>Desde Tu biblioteca</small>
+                <div class="ph__title">Neón en la piel</div>
+                <div class="ph__artist">Cielo Prisma</div>
+                <div class="ph__chips"><span>Movida · 118 BPM</span><span>La menor</span></div>
+                <div class="ph__bar"><i></i></div>
+                <div class="ph__time"><span>0:30</span><span>-3:18</span></div>
+              </div>
+              <div class="ph__ctl"><svg viewBox="0 0 16 16"><path d="M2 4h3l6 8h3M2 12h3l2-2.7M10 4h4M12 2l2 2-2 2M12 10l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><svg viewBox="0 0 16 16"><path d="M4 3v10M13 3 6 8l7 5z" fill="currentColor"/></svg><span class="ph__play"></span><svg viewBox="0 0 16 16"><path d="M12 3v10M3 3l7 5-7 5z" fill="currentColor"/></svg><svg viewBox="0 0 16 16"><path d="M3 7V5h9l-2-2M13 9v2H4l2 2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></div>
+              <div class="ph__tabs"><span>Letra</span><span>Cola</span><span>Info</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="sin-conexion" data-moment="letters-assemble" aria-labelledby="sin-conexion-h">
+    <div class="wrap">
+      <h2 class="mo-la__type" id="sin-conexion-h">Tu música, sin internet</h2>
+      <p class="mo-la__sub t-lead measure">Aurora lee los archivos de las carpetas que eliges. La red solo sirve para buscar letras, portadas y datos de las canciones, y no hay cuentas ni estadísticas.</p>
+      <ul class="grid facts facts--row">
+        <li class="span-4">Lee mp3, flac, m4a, ogg, wav y videos mp4 o mkv</li>
+        <li class="span-4">Guarda las letras y portadas para usarlas sin red</li>
+        <li class="span-4">No pide cuenta, correo ni permisos de más</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="tecnologia" aria-labelledby="tecnologia-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5">
+          <h2 id="tecnologia-h">Un solo código de Aurora para cada pantalla</h2>
+          <p class="t-lead">Está escrita en Kotlin y la interfaz se hace una vez con Compose Multiplatform. Cada sistema solo cambia el motor que suena y la forma de leer los archivos.</p>
+          <ul class="facts">
+            <li>Android: Media3, con notificación y pantalla de bloqueo</li>
+            <li>Linux y Windows: VLC dentro del instalador</li>
+            <li>Licencia GPL-3.0, código en GitHub</li>
+          </ul>
+        </div>
+        <div class="frame frame--split span-6 start-7">
+          <div class="dg" data-diagram><script type="application/json">{"layout":"lanes","alt":"El código de Kotlin pasa por Compose Multiplatform y sale como app de Android, de Linux y de Windows, y pronto de iOS.","curve":"curve","input":{"label":"Kotlin","icon":"kotlin","meta":"1 código"},"core":{"label":"Compose","icon":"si:jetpackcompose"},"lanes":[{"label":"Android","icon":"android","meta":"Media3"},{"label":"Linux","icon":"linux-tux","meta":"VLC"},{"label":"Windows","icon":"windows","meta":"VLC"}],"output":{"label":"Aurora","icon":"ui:music","done":true}}</script></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="novedades" aria-labelledby="novedades-h">
+    <div class="wrap">
+      <div class="group">
+      <div class="grid">
+        <h2 class="span-5" id="novedades-h">Próximas versiones de Aurora</h2>
+        <p class="span-6 start-7 t-lead">La 0.5 trae actualizaciones automáticas: Aurora busca una versión nueva cada 30 días y la instala sin que tengas que bajar el APK otra vez.</p>
+      </div>
+      <div class="showcase" role="img" aria-label="La ventana de Aurora que avisa de la versión 0.5.0, con las novedades y los botones Omitir, Más tarde y Actualizar">
+        <div class="ui mini upd" aria-hidden="true">
+          <div class="upd__head"><img src="img/marca/aurora-icono-app.svg" alt="" width="42" height="42" loading="lazy"><div><b>Aurora 0.5.0 ya está aquí</b><span>Tienes la versión 0.4.0.</span></div></div>
+          <div class="upd__notes">• Busca versiones nuevas cada 30 días<br>• Descarga e instala sola cuando no suena nada<br>• Tu música, listas y ajustes se conservan</div>
+          <div class="upd__bar"><i></i></div>
+          <div class="upd__btns"><span>Omitir esta versión</span><span>Más tarde</span><u>Actualizar</u></div>
+        </div>
+      </div>
+      <ol class="grid rail">
+        <li class="span-3"><div class="rail__dot" aria-hidden="true"></div><p class="t-label muted">0.3 · octubre de 2026</p><p class="t-card">12 temas y widgets</p><p>Cuatro temas nuevos y tres widgets de Android.</p></li>
+        <li class="span-3"><div class="rail__dot" aria-hidden="true"></div><p class="t-label muted">0.4 · noviembre de 2026</p><p class="t-card">Biblioteca al instante</p><p>Abre en 0,1 s y el video sigue en una ventanita.</p></li>
+        <li class="span-3 is-next"><div class="rail__dot" aria-hidden="true"></div><p class="t-label muted">0.5 · la próxima</p><p class="t-card">Actualizaciones automáticas</p><p>Avisa o se instala sola, como elijas en Ajustes.</p></li>
+        <li class="span-3"><div class="rail__dot" aria-hidden="true"></div><p class="t-label muted">Más adelante</p><p class="t-card">iPhone y etiquetas</p><p>La versión de iOS y corregir etiquetas en Android.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section dl" id="descargas" aria-labelledby="descargas-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5">
+          <h2 id="descargas-h">Descarga Aurora gratis</h2>
+          <p class="t-lead">Siempre la última versión publicada. En el PC, VLC va dentro del instalador.</p>
+          <ul class="dl-rows">
+            <li><span><b><img data-icon="android" src="assets/icons/android.svg" alt="" width="24" height="24" loading="lazy">Android</b><small data-asset-size="android">APK · 6,9 MB · Android 8 o más nuevo</small></span><a class="btn btn--secondary" data-asset="android" href="https://github.com/lial97/proyecto-aurora-app/releases/download/v0.4.0/Aurora-0.4.0-android.apk">Descargar el APK</a></li>
+            <li><span><b><img data-icon="linux-tux" src="assets/icons/linux-tux.svg" alt="" width="24" height="24" loading="lazy">Linux</b><small data-asset-size="appimage">AppImage · 131 MB · también <a class="link" data-asset="deb" href="https://github.com/lial97/proyecto-aurora-app/releases/download/v0.4.0/aurora_0.4.0_amd64.deb">.deb</a></small></span><a class="btn btn--secondary" data-asset="appimage" href="https://github.com/lial97/proyecto-aurora-app/releases/download/v0.4.0/Aurora-0.4.0-x86_64.AppImage">Descargar el AppImage</a></li>
+            <li><span><b><img data-icon="windows" src="assets/icons/windows.svg" alt="" width="24" height="24" loading="lazy">Windows</b><small data-asset-size="exe">Instalador .exe · Windows 10 u 11</small></span><a class="btn btn--secondary" data-asset="exe" href="https://github.com/lial97/proyecto-aurora-app/releases">Descargar el instalador</a></li>
+          </ul>
+        </div>
+        <div class="devices span-6 start-7" role="img" aria-label="Aurora abierta en un portátil y en un Samsung Galaxy S24 Ultra">
+          <div class="laptop"><div class="laptop__screen"><div class="ui scale-box" data-w="1280" data-h="800" data-clone="app-desk"></div></div><div class="laptop__base"></div></div>
+          <div class="s24"><span class="s24__cam"></span><div class="ui scale-box" data-w="360" data-h="780"><div class="mb" aria-hidden="true">
+  <div class="mb__status"><b>9:41</b><span>▾ ▴ ▮</span></div>
+  <div class="mb__head"><small>Martes, 1 de diciembre</small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></div>
+  <div class="mb__h1">Buenas tardes</div>
+  <div class="mb__chips"><span class="is-on">Todo</span><span>Música</span><span>Mezclas</span></div>
+  <div class="mb__mix"><div class="dk__mixart"><span class="cv cv--sol"></span><span class="cv cv--circ"></span><span class="cv cv--franja"></span><span class="cv cv--ola"></span></div><div><small>TU MEZCLA DE HOY</small><b>Synth pop y Dream pop</b><span class="mb__btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Reproducir</span></div></div>
+  <div class="mb__sh">Sigue escuchando</div>
+  <div class="mb__cards"><div class="dk__card"><span class="cv cv--sol"></span><b>Neón en la piel</b><span>Cielo Prisma</span></div><div class="dk__card"><span class="cv cv--ola"></span><b>Agua de coco</b><span>Tropicanta</span></div><div class="dk__card"><span class="cv cv--nota"><em class="nt">♪</em></span><b>Ventana abierta</b><span>Ana Brisa</span></div></div>
+  <div class="mb__sh">Videos musicales</div>
+  <div class="mb__vids"><div><span class="cv cv--sol"><em>3:56</em></span><b>Neón en la piel (video oficial)</b></div><div><span class="cv cv--ola"><em>5:12</em></span><b>Agua de coco (en vivo)</b></div></div>
+  <div class="mb__mini"><span class="cv cv--sol"></span><span><b>Neón en la piel</b><small>Cielo Prisma</small></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5 9 12l9 7z" fill="currentColor"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7z" fill="currentColor"/></svg></div>
+  <nav class="mb__tabs"><span class="is-on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</span><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M9 4v16M14 4l5 16"/></svg>Biblioteca</span><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Videos</span><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Buscar</span><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8M18 15v6M15 18h6"/></svg>Listas</span></nav>
+</div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="preguntas" aria-labelledby="preguntas-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5">
+          <h2 id="preguntas-h">Preguntas sobre Aurora</h2>
+          <p class="t-lead">¿Algo que no funciona o una idea? Cuéntalo en GitHub.</p>
+          <a class="link" href="https://github.com/lial97/proyecto-aurora-app/issues">Abrir un reporte</a>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>¿Aurora cuesta algo?</h3><p>No. Es gratis, sin anuncios y de código abierto con licencia GPL-3.0.</p></div>
+          <div class="faq__item"><h3>¿Transmite música desde internet?</h3><p>No. Reproduce los archivos que ya tienes: mp3, flac, m4a, ogg, wav y videos mp4, mkv o webm.</p></div>
+          <div class="faq__item"><h3>¿Cómo se actualiza Aurora?</h3><p>Desde la 0.5, Aurora busca versiones nuevas cada 30 días y te avisa, o se instala sola si lo eliges en Ajustes.</p></div>
+          <div class="faq__item"><h3>¿Por qué Android pide permiso al instalar?</h3><p>El APK no viene de Play Store. Android pregunta una vez si permites instalar apps desde ese origen.</p></div>
+          <div class="faq__item"><h3>¿Pierdo mi música o mis listas al actualizar?</h3><p>No. La versión nueva se instala encima y conserva la biblioteca, las listas y los ajustes.</p></div>
+        </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse g2m" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Descarga Aurora gratis</h2><p class="t-lead">Para Android, Linux y Windows. Sin cuentas ni anuncios.</p></div>
+        <a class="btn btn--primary" href="#descargas">Descargar Aurora<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word close__logo" aria-hidden="true"><img src="img/marca/aurora-logo-color-fondo-oscuro.svg" alt="" width="1280" height="280" loading="lazy"></p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4"><p class="footer__lede">Reproductor de música y video de código abierto.</p></div>
+        <div class="span-2 footer__col"><h3>App</h3><ul><li><a href="#funciones">Funciones</a></li><li><a href="#temas">Temas</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Proyecto</h3><ul><li><a href="#tecnologia">Tecnología</a></li><li><a href="#novedades">Novedades</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Descargas</h3><ul><li><a href="#descargas">Instaladores</a></li><li><a href="#preguntas">Preguntas</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>GitHub</h3><ul><li><a href="https://github.com/lial97/proyecto-aurora-app">Código fuente</a></li><li><a href="https://github.com/lial97/proyecto-aurora-app/issues">Reportes</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Aurora, un producto de <a class="venuz" href="https://venuzsoftware.tech">Venuz Software</a></span>
+        <span class="legal-links"><a href="privacidad.html">Privacidad</a><a href="terminos.html">Términos</a><a href="https://github.com/lial97/proyecto-aurora-app/blob/main/LICENSE">Licencia GPL-3.0</a></span>
+        <span>Los nombres y logotipos de productos son marcas de sus dueños</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
+<script>
+  // Maquetas de la app: se dibujan a su tamaño real (1280 x 800 el PC, 360 x 780 el celular) y se escalan al ancho de su caja.
+  (() => {
+    document.querySelectorAll('.scale-box[data-clone]').forEach((b) => {
+      const src = document.getElementById(b.dataset.clone);
+      if (src) { const c = src.firstElementChild.cloneNode(true); c.querySelectorAll('[data-ly-steps]').forEach((x) => x.removeAttribute('data-ly-steps')); b.appendChild(c); }
+    });
+    const boxes = [...document.querySelectorAll('.scale-box')];
+    boxes.forEach((b) => { b.style.setProperty('--sw', b.dataset.w); b.style.setProperty('--sh', b.dataset.h); });
+    const fit = (b) => b.style.setProperty('--k', b.clientWidth / +b.dataset.w);
+    const ro = new ResizeObserver((es) => es.forEach((e) => fit(e.target)));
+    boxes.forEach((b) => { fit(b); ro.observe(b); });
+  })();
+</script>
+<script>
+  // Funciones: cada caja se queda 10 s, se desvanece y entra la siguiente. Las pestañas saltan a una; el botón pausa.
+  (() => {
+    const root = document.getElementById('funciones'); if (!root) return;
+    const feats = [...root.querySelectorAll('.feat')], tabs = [...root.querySelectorAll('.ftab')], btn = root.querySelector('.feat__pause');
+    const MS = 10000, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let i = 0, timer = null, paused = reduce, onScreen = false;
+    const show = (n) => {
+      i = (n + feats.length) % feats.length;
+      feats.forEach((f, k) => { const on = k === i; f.classList.toggle('is-on', on); if (on) f.hidden = false; else setTimeout(() => { if (!f.classList.contains('is-on')) f.hidden = true; }, 700); });
+      tabs.forEach((t, k) => { t.classList.toggle('is-on', k === i); t.classList.toggle('is-done', k < i); t.setAttribute('aria-selected', k === i); const u = t.querySelector('u'); u.style.animation = 'none'; void u.offsetWidth; u.style.animation = ''; });
+      schedule();
+    };
+    const schedule = () => { clearTimeout(timer); if (!paused && onScreen) timer = setTimeout(() => show(i + 1), MS); };
+    const setPaused = (p) => { paused = p; root.classList.toggle('feats-paused', p); btn.setAttribute('aria-pressed', p); btn.setAttribute('aria-label', p ? 'Reanudar las funciones' : 'Pausar las funciones');
+      btn.innerHTML = p ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>' : '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg>'; schedule(); };
+    tabs.forEach((t, k) => t.addEventListener('click', () => show(k)));
+    btn.addEventListener('click', () => setPaused(!paused));
+    // Solo corre con la sección a la vista (no gasta en segundo plano).
+    new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; root.classList.toggle('feats-paused', paused || !onScreen); schedule(); }, { threshold: .35 }).observe(root);
+    const hf = location.hash.match(/feat=(\w+)/);
+    if (hf) { const k = feats.findIndex((f) => f.id === 'feat-' + hf[1]); if (k >= 0) { paused = true; show(k); } }
+    setPaused(paused);
+  })();
+</script>
+<script>
+  // Temas: al tocar una tarjeta, el teléfono toma los colores, la fuente y las formas de ese tema.
+  (() => {
+    const ph = document.querySelector('#tema-phone .ph');
+    const btns = [...document.querySelectorAll('.tema')];
+    const apply = (b) => {
+      const d = b.dataset;
+      const v = { bg: d.bg, sf: d.sf, bd: d.bd, ink: d.ink, mu: d.mu, ac: d.ac, pb: d.pb, pi: d.pi, tr: d.tr, fl: d.fl, ff: d.ff, fw: d.fw, fs: d.fs, art: d.art, play: d.play, case: d.case };
+      for (const [k, x] of Object.entries(v)) ph.style.setProperty('--t-' + k, x);
+      ph.style.setProperty('--t-glow', d.glow ? 'radial-gradient(120% 60% at 80% 0%, rgb(255 95 162 / .35), transparent 60%)' : 'none');
+      ph.dataset.tema = d.tema;
+      for (const f of ['cut', 'skew', 'vinyl']) ph.toggleAttribute('data-' + f, !!d[f]);
+      btns.forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
+    };
+    btns.forEach((b) => b.addEventListener('click', () => apply(b)));
+    const h = location.hash.match(/tema=(\w+)/);
+    apply(btns.find((b) => h && b.dataset.tema === h[1]) || btns[0]);
+    if (h) document.getElementById('temas').scrollIntoView();
+  })();
+</script>
+<script>
+  // Ecualizador: cada ajuste mueve las diez bandas y la curva, con los valores reales de la app (escala ±20).
+  (() => {
+    const eq = document.getElementById('eq'); if (!eq) return;
+    const knobs = [...eq.querySelectorAll('.eq__b')], path = eq.querySelector('.eq__curve path'), chips = [...eq.querySelectorAll('.eq__chip')];
+    const set = (vals) => {
+      knobs.forEach((k, i) => k.style.setProperty('--v', vals[i]));
+      const pts = vals.map((v, i) => [i * 1000 / 9, 100 - v * 5]);
+      let d = `M${pts[0][0]},${pts[0][1]}`;
+      for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], mx = (x0 + x1) / 2; d += ` C${mx},${y0} ${mx},${y1} ${x1},${y1}`; }
+      path.setAttribute('d', d);
+    };
+    chips.forEach((c) => c.addEventListener('click', () => {
+      chips.forEach((x) => { x.classList.toggle('is-on', x === c); x.setAttribute('aria-pressed', x === c); });
+      set(c.dataset.eq.split(',').map(Number));
+    }));
+    set((chips.find((c) => c.classList.contains('is-on')) || chips[0]).dataset.eq.split(',').map(Number));
+  })();
+</script>
+<!-- Descargas: los enlaces apuntan siempre a la última versión publicada en GitHub Releases -->
+<script type="module">
+  const mb = (b) => (b / 1048576).toLocaleString('es', { maximumFractionDigits: b < 1e8 ? 1 : 0 }) + ' MB';
+  const pick = {
+    android: (n) => /-android\.apk$/i.test(n) || /\.apk$/i.test(n),
+    appimage: (n) => /x86_64\.AppImage$/i.test(n),
+    deb: (n) => /\.deb$/i.test(n),
+    exe: (n) => /\.exe$/i.test(n),
+  };
+  const label = { android: 'APK', appimage: 'AppImage', exe: 'Instalador .exe' };
+  try {
+    const r = await fetch('https://api.github.com/repos/lial97/proyecto-aurora-app/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+    if (r.ok) {
+      const rel = await r.json();
+      for (const [key, test] of Object.entries(pick)) {
+        const a = rel.assets.find((x) => test(x.name));
+        if (!a) continue;
+        document.querySelectorAll(`[data-asset="${key}"]`).forEach((el) => { el.href = a.browser_download_url; });
+        const size = document.querySelector(`[data-asset-size="${key}"]`);
+        if (size) size.firstChild.textContent = `${label[key]} · ${mb(a.size)}` + (key === 'appimage' ? ' · también ' : key === 'android' ? ' · Android 8 o más nuevo' : ' · Windows 10 u 11');
+      }
+      const v = rel.tag_name.replace(/^v/, '');
+      document.querySelectorAll('.pill > span:first-child').forEach((el) => { el.textContent = `Versión ${v}`; });
+    }
+  } catch {}
+</script>
+</body>
+</html>

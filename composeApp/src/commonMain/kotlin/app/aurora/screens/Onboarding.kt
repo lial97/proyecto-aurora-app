@@ -223,7 +223,7 @@ private fun DesktopOnboarding(state: AppState, model: OnboardingModel, actions: 
     Row(Modifier.fillMaxSize().onboardingBackground().then(keys)) {
         Column(Modifier.width(330.dp).fillMaxHeight().background(c.surface.copy(alpha = c.surface.alpha * .6f)).padding(horizontal = 28.dp, vertical = 30.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(34.dp).clip(Ui.shapes.artSmall).background(c.accent), contentAlignment = Alignment.Center) { Icon(AuroraIcon.Music, c.onAccent, size = 19.dp) }
+                app.aurora.components.AuroraLogo(34.dp)
                 BasicText(Ui.theme.title("Aurora"), style = Ui.type.h2, modifier = Modifier.padding(start = 10.dp))
             }
             Spacer(Modifier.height(36.dp))

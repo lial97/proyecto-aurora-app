@@ -47,6 +47,13 @@ actual fun createPlatformServices(): PlatformServices = PlatformServices(
     isDebug = (AndroidPlatform.context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0,
     store = AndroidPlatform.store,
     media = MediaStoreSource(AndroidPlatform.context),
+    updater = AndroidUpdater(AndroidPlatform.context),
+    openUrl = { url ->
+        runCatching {
+            AndroidPlatform.context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        }.getOrDefault(false)
+    },
     mediaEngine = app.aurora.player.Media3Engine(AndroidPlatform.context),
     http = object : HttpClient {
         private fun open(url: String, headers: Map<String, String>) = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {

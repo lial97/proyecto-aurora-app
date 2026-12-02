@@ -1,6 +1,8 @@
 package app.aurora.screens
 
 import app.aurora.APP_VERSION
+import app.aurora.UpdateState
+import app.aurora.data.UpdateMode
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -262,7 +264,7 @@ fun SettingsScreen(
                         SettingsSection.APPEARANCE -> themeName
                         SettingsSection.SOUND -> if (prefs.eq.enabled) "EQ " + (if (prefs.eq.isCustom) "propio" else Eq.presets[prefs.eq.preset].name) else "EQ apagado"
                         SettingsSection.LYRICS -> "LRCLIB"
-                        SettingsSection.ABOUT -> "v$APP_VERSION"
+                        SettingsSection.ABOUT -> state.updates.pending?.let { "Nueva: v${it.version}" } ?: "v$APP_VERSION"
                         else -> null
                     }
                 }
@@ -738,7 +740,7 @@ private fun AboutSection(state: AppState) {
     Header("Acerca de", "Información de la app.")
     Column(Modifier.padding(top = 16.dp).fillMaxWidth().surface().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).clip(Ui.shapes.artSmall).background(c.accent), contentAlignment = Alignment.Center) { Icon(AuroraIcon.Music, c.onAccent) }
+            app.aurora.components.AuroraLogo(46.dp)
             Column(Modifier.padding(start = 12.dp)) {
                 BasicText("Aurora", style = Ui.type.h2.copy(color = c.ink))
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
@@ -749,8 +751,8 @@ private fun AboutSection(state: AppState) {
             }
         }
         androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("Código fuente", false, { state.show("El repositorio público se publicará pronto") }, icon = AuroraIcon.Music)
-            Chip("Reportar un problema", false, { state.show("Los reportes se harán en el repositorio público") }, icon = AuroraIcon.Info)
+            Chip("Código fuente", false, { if (!state.platform.openUrl(app.aurora.data.UpdateRepository.REPO_URL)) state.show("No se pudo abrir el navegador") }, icon = AuroraIcon.Music)
+            Chip("Reportar un problema", false, { if (!state.platform.openUrl(app.aurora.data.UpdateRepository.ISSUES_URL)) state.show("No se pudo abrir el navegador") }, icon = AuroraIcon.Info)
             Chip("Licencias", licenses, { licenses = !licenses }, icon = AuroraIcon.Lyrics)
             // Solo en compilaciones de depuración, para probar la configuración inicial desde cero.
             if (state.platform.isDebug) Chip("Repetir configuración inicial", false, { state.restartOnboarding() }, icon = AuroraIcon.Refresh)
@@ -768,6 +770,51 @@ private fun AboutSection(state: AppState) {
                     Row { BasicText(what, style = Ui.type.body, modifier = Modifier.weight(1f)); BasicText(lic, style = Ui.type.caption.copy(color = c.ink)) }
                 }
             }
+        }
+    }
+    UpdatesGroup(state)
+}
+
+/** Ajustes › Acerca de › Actualizaciones: buscar ahora y qué hacer con una versión nueva. */
+@Composable
+private fun UpdatesGroup(state: AppState) {
+    val u = state.updates
+    val c = Ui.colors
+    val s = u.state
+    val last = u.repo.lastCheckMs
+    Group("Actualizaciones", trailing = if (last > 0) "buscó el ${app.aurora.components.formatDate(last)}" else null) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (u.pending != null) AuroraIcon.Sparkle else AuroraIcon.Refresh, c.accent, size = 20.dp)
+                BasicText(
+                    when (s) {
+                        UpdateState.Checking -> "Buscando…"
+                        UpdateState.UpToDate -> "Aurora está al día (versión $APP_VERSION)."
+                        UpdateState.Offline -> "Sin conexión con GitHub. Inténtalo más tarde."
+                        is UpdateState.Downloading -> "Descargando ${s.release.version}… ${(s.progress * 100).toInt()} %"
+                        is UpdateState.Ready -> "La versión ${s.release.version} está lista para instalar."
+                        is UpdateState.Installed -> "Versión ${s.release.version} instalada: reinicia Aurora."
+                        is UpdateState.Failed -> s.message
+                        is UpdateState.Available -> "Hay una versión nueva: ${s.release.version}."
+                        UpdateState.Idle -> "Aurora busca versiones nuevas cada 30 días."
+                    },
+                    style = Ui.type.body.copy(color = c.ink), modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                )
+                if (u.pending != null) Chip("Ver", true, { state.dialog = app.aurora.AppDialog.Update })
+                else Chip("Buscar ahora", false, { u.checkNow() }, icon = AuroraIcon.Refresh)
+            }
+            BasicText("Al encontrar una versión nueva", style = Ui.type.rowSubtitle, modifier = Modifier.padding(start = 32.dp, top = 14.dp, bottom = 6.dp))
+            Box(Modifier.padding(start = 32.dp)) {
+                Segmented(UpdateMode.entries.map { it.label }, u.mode.ordinal) { u.changeMode(UpdateMode.entries[it]) }
+            }
+            BasicText(
+                when (u.mode) {
+                    UpdateMode.NOTIFY -> "Te avisa y tú decides cuándo instalarla."
+                    UpdateMode.AUTO -> if (state.platform.isDesktop) "La descarga sola y te avisa cuando esté lista." else "La descarga e instala sola cuando no suena nada. Android pide permiso la primera vez."
+                    UpdateMode.OFF -> "No busca. Puedes buscar a mano con \"Buscar ahora\"."
+                },
+                style = Ui.type.caption, modifier = Modifier.padding(start = 32.dp, top = 8.dp),
+            )
         }
     }
 }
