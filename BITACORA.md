@@ -11,6 +11,11 @@ Formato de cada entrada:
 **Pendiente:** lo que queda abierto (opcional).
 ```
 
+## 2026-12-01 — Versión 0.5.0
+**Qué:** `aurora.version` 0.5.0 y `aurora.versionCode` 4. Es la primera versión con actualizaciones automáticas y la marca nueva. APK en `AURORA-APP/Aurora-0.5.0-android.apk`; Release v0.5.0 en GitHub con el APK, el .deb y el AppImage. La web se publica en GitHub Pages al fusionar en `main`.
+**Por qué:** el usuario pidió publicar la versión con el ícono nuevo y el actualizador.
+**Pendiente:** el .exe (se arma en Windows con `build-windows.bat` y se sube con `gh release upload v0.5.0 AURORA-APP/Aurora-0.5.0.exe --clobber`); instalar en el A35 una vez a mano (desde ahí se actualiza sola).
+
 ## 2026-12-01 — Marca nueva y funciones animadas en la web
 **Qué:**
 - **Marca nueva** (archivos de `~/Downloads/aurora/aurora-marca.zip`): ícono adaptativo de Android (`mipmap-anydpi-v26/ic_launcher.xml`, fondo `#0B1120`, ondas con degradado en `drawable/ic_launcher_frente.xml` y versión monocromática para los íconos temáticos de Android 13), PNG clásicos en cada densidad, ícono de PC (`composeApp/icons/aurora.png` y `.ico`), ícono de la ventana (`composeResources/drawable/aurora_icon.png`), logo de los widgets (`widget_ic_aurora.xml`), imagen por defecto de la notificación y el bloqueo (`AuroraRuntime.defaultArtwork`), y el logo de la barra lateral, la bienvenida y Acerca de (`components.AuroraLogo`).
