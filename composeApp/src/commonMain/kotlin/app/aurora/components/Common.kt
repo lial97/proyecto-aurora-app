@@ -1,5 +1,6 @@
 package app.aurora.components
 
+import app.aurora.resources.aurora_icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -296,4 +297,14 @@ fun FitText(text: String, style: TextStyle, modifier: Modifier = Modifier, minSc
         }
         BasicText(text, style = fitted, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
+}
+
+
+/** Ícono de Aurora (la marca: noche y las tres ondas de aurora). */
+@androidx.compose.runtime.Composable
+fun AuroraLogo(size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Image(
+        org.jetbrains.compose.resources.painterResource(app.aurora.resources.Res.drawable.aurora_icon), null,
+        modifier.size(size).clip(androidx.compose.foundation.shape.RoundedCornerShape(size * 0.22f)),
+    )
 }

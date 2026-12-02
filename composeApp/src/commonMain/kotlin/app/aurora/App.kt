@@ -76,6 +76,8 @@ fun App(
         }
     }
     LaunchedEffect(playback.error) { playback.error?.let { state.show(it) } }
+    // Con la interfaz a la vista (no desde el servicio ni los widgets): ¿hay una versión nueva?
+    LaunchedEffect(Unit) { state.updates.onAppOpened() }
 
     // Énfasis de la portada actual, calculado una vez por pista fuera del hilo principal.
     val current = playback.current

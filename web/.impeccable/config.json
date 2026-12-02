@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "web/index.html"
+        ],
+        "createdAt": "2026-12-02T00:04:17.529Z",
+        "reason": "Claude, por el dominio: único texto con degradado es el relleno parcial de la línea de karaoke que imita la app real"
+      }
+    ]
+  }
+}

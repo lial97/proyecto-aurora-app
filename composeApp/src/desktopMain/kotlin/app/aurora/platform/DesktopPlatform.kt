@@ -15,6 +15,8 @@ actual fun createPlatformServices(): PlatformServices = PlatformServices(
     files = FileBlobStore(File(configDir(), "portadas")),
     // `./gradlew :composeApp:run` lo activa; los instaladores no.
     isDebug = System.getProperty("aurora.debug") == "true",
+    updater = DesktopUpdater(),
+    openUrl = ::openInBrowser,
 )
 
 /** HTTP con el cliente de Java (sigue redirecciones, 12 s de espera). */

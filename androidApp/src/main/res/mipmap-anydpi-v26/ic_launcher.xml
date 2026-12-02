@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono adaptativo de Aurora (marca 2026-12): noche de fondo y las tres ondas de aurora delante -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_fondo" />
+    <foreground android:drawable="@drawable/ic_launcher_frente" />
+    <monochrome android:drawable="@drawable/ic_launcher_mono" />
+</adaptive-icon>

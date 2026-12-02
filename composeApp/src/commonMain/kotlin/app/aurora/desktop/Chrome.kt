@@ -90,9 +90,7 @@ fun Sidebar(state: AppState, nav: DesktopNav, playlists: List<Playlist>, compact
             .background(c.sideBg).padding(horizontal = 12.dp, vertical = 18.dp),
     ) {
         Row(Modifier.padding(start = if (compact) 9.dp else 10.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(30.dp).clip(Ui.shapes.artSmall).background(c.accent), contentAlignment = Alignment.Center) {
-                Icon(AuroraIcon.Music, c.onAccent, size = 16.dp)
-            }
+            app.aurora.components.AuroraLogo(30.dp)
             if (!compact) BasicText(theme.title("Aurora"), style = Ui.type.h2.copy(fontSize = 20.sp, color = c.ink), modifier = Modifier.padding(start = 10.dp))
         }
         navItems.forEach { item -> NavRow(item.label, item.icon, nav.current == item.view, compact) { nav.go(item.view) } }

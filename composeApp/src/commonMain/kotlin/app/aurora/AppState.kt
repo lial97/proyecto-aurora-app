@@ -54,6 +54,8 @@ sealed interface AppDialog {
     data object EditName : AppDialog
     /** "¿Te gustó la mezcla de hoy?" (tras escuchar 3 canciones de ella). */
     data object DailyMixFeedback : AppDialog
+    /** Hay una versión nueva de Aurora (o se está descargando o instalando). */
+    data object Update : AppDialog
 }
 
 /** Estado compartido por la interfaz móvil y la de escritorio. */
@@ -83,6 +85,15 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
     private val offsets = app.aurora.data.LyricsOffsetRepository(platform.store)
     val library = LibraryRepository(scope, platform.media, settings, edits, platform.files)
     val player = DefaultPlayerController(scope, platform.mediaEngine, settings.volume)
+
+    /** Versiones nuevas desde GitHub Releases (Ajustes › Acerca de). */
+    val updates = Updates(
+        scope, platform,
+        isPlaying = { player.state.value.isPlaying },
+        waitUntilIdle = { waitNotPlaying(this) },
+        prompt = { if (dialog == null || dialog == AppDialog.Update) dialog = AppDialog.Update },
+        toast = { show(it) },
+    )
     // La portada descargada con "Corregir datos" tiene prioridad sobre la del archivo.
     val covers = CoverCache { t -> customCover(t.id) ?: platform.media.loadCover(t) }
     val previews = app.aurora.components.PreviewCache { platform.media.loadPreviewFrames(it) }

@@ -135,7 +135,7 @@ internal fun PlayButton(st: WidgetStyle, playing: Boolean, side: Dp = 44.dp, res
 internal fun Brand(st: WidgetStyle) {
     Box(GlanceModifier.fillMaxSize().padding(top = 10.dp, end = 12.dp), contentAlignment = Alignment.TopEnd) {
         Box(GlanceModifier.size(16.dp).cornerRadius(5.dp).background(st.accent), contentAlignment = Alignment.Center) {
-            Image(ImageProvider(R.drawable.widget_ic_music), null, GlanceModifier.size(10.dp), colorFilter = ColorFilter.tint(st.playInk))
+            Image(ImageProvider(R.drawable.widget_ic_aurora), null, GlanceModifier.size(11.dp), colorFilter = ColorFilter.tint(st.playInk))
         }
     }
 }

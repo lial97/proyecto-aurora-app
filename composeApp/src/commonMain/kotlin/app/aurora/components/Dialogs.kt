@@ -195,7 +195,87 @@ fun DialogHost(
                         Chip("Sí, guardarla", true, { state.answerDailyMix(true); dismiss() })
                     }
                 }
+                AppDialog.Update -> Card(maxHeight = 640.dp) { UpdateDialog(state, dismiss) }
                 null -> {}
+            }
+        }
+    }
+}
+
+/** Versión nueva de Aurora: novedades, descarga con progreso e instalación. */
+@Composable
+private fun UpdateDialog(state: AppState, dismiss: () -> Unit) {
+    val u = state.updates
+    val c = Ui.colors
+    val s = u.state
+    val r = u.pending
+    if (r == null) {
+        // Se cerró o quedó al día mientras estaba abierta.
+        Title("Aurora está al día")
+        BasicText("Tienes la versión ${app.aurora.APP_VERSION}.", style = Ui.type.rowSubtitle)
+        Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.End) { Chip("Cerrar", false, dismiss) }
+        return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
+        Box(Modifier.size(42.dp).clip(Ui.shapes.artSmall).background(c.accent), contentAlignment = Alignment.Center) { Icon(AuroraIcon.Sparkle, c.onAccent) }
+        Column(Modifier.padding(start = 12.dp)) {
+            BasicText(
+                Ui.theme.title(
+                    when (s) {
+                        is app.aurora.UpdateState.Downloading -> "Descargando Aurora ${r.version}"
+                        is app.aurora.UpdateState.Ready -> "Aurora ${r.version} está lista"
+                        is app.aurora.UpdateState.Installed -> "Aurora ${r.version} instalada"
+                        is app.aurora.UpdateState.Failed -> "No se pudo actualizar"
+                        else -> "Aurora ${r.version} ya está aquí"
+                    },
+                ),
+                style = Ui.type.h2.copy(color = c.ink),
+            )
+            BasicText("Tienes la versión ${app.aurora.APP_VERSION}.", style = Ui.type.rowSubtitle)
+        }
+    }
+    when (s) {
+        is app.aurora.UpdateState.Downloading -> {
+            Box(Modifier.fillMaxWidth().padding(top = 6.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.track)) {
+                Box(Modifier.fillMaxWidth(s.progress.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.accent))
+            }
+            BasicText("${(s.progress * 100).toInt()} %", style = Ui.type.caption, modifier = Modifier.padding(top = 6.dp))
+        }
+        is app.aurora.UpdateState.Ready -> BasicText(
+            if (s.needsPermission) "Para instalarla, Android te pedirá permitir que Aurora instale apps. Actívalo, vuelve y toca Instalar. Tu música, listas y ajustes se conservan."
+            else "Al instalarla, Aurora se cerrará un momento. Tu música, listas y ajustes se conservan.",
+            style = Ui.type.body,
+        )
+        is app.aurora.UpdateState.Installed -> BasicText("Reinicia Aurora para empezar a usarla.", style = Ui.type.body)
+        is app.aurora.UpdateState.Failed -> BasicText(s.message, style = Ui.type.body.copy(color = c.accent))
+        else -> {}
+    }
+    if (r.notes.isNotBlank() && s !is app.aurora.UpdateState.Installed) {
+        BasicText(
+            r.notes, style = Ui.type.body.copy(color = c.ink),
+            modifier = Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.ink.copy(alpha = .06f)).padding(12.dp),
+        )
+    }
+    val here = u.installsHere(r)
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth().padding(top = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        when (s) {
+            is app.aurora.UpdateState.Downloading -> Chip("Seguir en segundo plano", false, dismiss)
+            is app.aurora.UpdateState.Ready -> {
+                Chip("Más tarde", false, dismiss)
+                if (s.needsPermission) Chip("Dar permiso", false, { u.openPermission() })
+                Chip("Instalar", true, { u.update() })
+            }
+            is app.aurora.UpdateState.Installed -> {
+                Chip("Más tarde", false, dismiss)
+                Chip("Reiniciar ahora", true, { u.update() })
+            }
+            else -> {
+                Chip("Omitir esta versión", false, { u.skip(); dismiss() })
+                Chip("Más tarde", false, dismiss)
+                Chip(if (here) "Actualizar" else "Descargar", true, { u.update(); if (!here) dismiss() })
             }
         }
     }

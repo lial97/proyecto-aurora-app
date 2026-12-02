@@ -127,6 +127,41 @@ interface TextCache {
     fun clear() {}
 }
 
+/** Resultado de instalar una actualización descargada. */
+sealed interface InstallResult {
+    /** El sistema tomó el control (instalador de Android o de Windows): la app se cerrará sola. */
+    data object Started : InstallResult
+    /** Android: falta "Instalar apps desconocidas" para Aurora. */
+    data object NeedsPermission : InstallResult
+    /** Ya quedó instalada: falta reiniciar Aurora (AppImage). */
+    data object Restart : InstallResult
+    data class Failed(val message: String) : InstallResult
+}
+
+/**
+ * Descarga e instala versiones nuevas publicadas en GitHub Releases. Cada plataforma elige su instalador:
+ * el APK en Android, el .exe en Windows y el AppImage en Linux. Si no hay uno que sirva (.deb, macOS), se
+ * abre la página de la versión.
+ */
+interface AppUpdater {
+    /** El archivo de la Release que sirve en este equipo, entre [names]; `null` = solo abrir la página. */
+    fun assetFor(names: List<String>): String?
+
+    /** Descarga [url] y devuelve la ruta del archivo; `null` si falló o no pesa [expectedSize] bytes. */
+    suspend fun download(url: String, name: String, expectedSize: Long, onProgress: (Float) -> Unit): String?
+
+    suspend fun install(path: String): InstallResult
+
+    /** Android: abre el permiso "Instalar apps desconocidas" de Aurora. */
+    fun openInstallPermission() {}
+
+    /** Vuelve a abrir Aurora (después de [InstallResult.Restart]). */
+    fun restart() {}
+
+    /** Borra las descargas de actualizaciones que ya no hacen falta. */
+    fun cleanup() {}
+}
+
 class PlatformServices(
     val name: String,
     /** Es un PC: se usa la interfaz de escritorio. */
@@ -140,6 +175,10 @@ class PlatformServices(
     val files: BlobStore = BlobStore.Memory(),
     /** Compilación de depuración: muestra opciones de prueba (p. ej. "Repetir configuración inicial"). */
     val isDebug: Boolean = false,
+    /** Actualizaciones automáticas; `null` si la plataforma no las tiene. */
+    val updater: AppUpdater? = null,
+    /** Abre un enlace en el navegador; `false` si no se pudo. */
+    val openUrl: (String) -> Boolean = { false },
 )
 
 class MemoryTextCache : TextCache {
