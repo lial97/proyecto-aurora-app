@@ -15,8 +15,8 @@ Este archivo sirve para retomar el trabajo en una conversación nueva. La histor
 ```bash
 ./gradlew :composeApp:desktopTest            # pruebas
 ./gradlew :androidApp:assembleRelease        # APK optimizado → androidApp/build/outputs/apk/release/androidApp-release.apk
-cp androidApp/build/outputs/apk/release/androidApp-release.apk AURORA-APP/Aurora-0.4.0-android.apk
-~/Android/Sdk/platform-tools/adb install -r AURORA-APP/Aurora-0.4.0-android.apk
+cp androidApp/build/outputs/apk/release/androidApp-release.apk AURORA-APP/Aurora-0.5.0-android.apk
+~/Android/Sdk/platform-tools/adb install -r AURORA-APP/Aurora-0.5.0-android.apk
 bash scripts/medir-android.sh arranque|memoria|cpu|cuadros   # rendimiento (ver docs/RENDIMIENTO.md)
 ~/Android/Sdk/platform-tools/adb exec-out screencap -p > captura.png
 ```
@@ -26,15 +26,15 @@ bash scripts/medir-android.sh arranque|memoria|cpu|cuadros   # rendimiento (ver 
   - El usuario usa el celular mientras se prueba. Mirar la pantalla antes de tocar, no cambiar sus ajustes sin devolverlos y avisar de cualquier toque equivocado.
 - **Capturas sin el celular:** pruebas temporales en `composeApp/src/desktopTest`, con `ImageComposeScene` de 360–420 dp. La variable `AURORA_SHOTS=/ruta` guarda las imágenes. Ejemplos: `ScrollMemoryTest.kt` y `ContextMenuTest.kt`.
 
-## Estado actual (2026-12-01)
+## Estado actual (2026-12-01, v0.5.0)
 
 - **Hecho, falta que el usuario lo pruebe:**
   - **Actualizaciones automáticas** (fase 1): cada 30 días busca en GitHub Releases; Ajustes › Acerca de › Actualizaciones (Avisarme, Descargar e instalar, Nunca). Detalle en la bitácora.
   - **Página web** en `web/`, publicada por `.github/workflows/pagina-web.yml` en GitHub Pages.
 - **Pendiente:**
-  - probar las actualizaciones en el A35 y publicar la 0.5.0 (subir `aurora.version` y `aurora.versionCode`; es la primera versión con actualizador, así que se instala a mano una vez);
+  - la 0.5.0 está publicada (Release v0.5.0 con APK, .deb y AppImage); falta el .exe (Windows) y probar en el A35: se instala a mano una vez y desde ahí se actualiza sola;
   - el APK va firmado con la clave de depuración de este PC: no cambiar de PC para armar releases o las actualizaciones fallarán;
-  - subir y activar la web (commit + push; el flujo activa Pages solo);
+  - la web está en https://lial97.github.io/proyecto-aurora-app/ (Pages con GitHub Actions; se publica al fusionar en `main`); para un dominio propio, CNAME en el DNS hacia `lial97.github.io` y configurarlo en Settings › Pages;
   - herramientas de la web: `export CHROME_PATH=~/.cache/ms-playwright/chromium-1254/chrome-linux64/chrome` antes de los scripts de la skill.
 
 ## Estado anterior (2026-11-14, v0.4.0, rama `v0.4`)
