@@ -475,24 +475,28 @@ private fun BoxScope.TrackDetails(state: AppState, t: Track, dismiss: () -> Unit
     val c = Ui.colors
     val liked = t.id in state.liked
     val video = t.mediaType == app.aurora.domain.MediaType.VIDEO
+    val desk = Ui.isDesktop
+    val actions = @Composable {
+        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("Reproducir", true, { state.play(listOf(t), 0, "Detalles"); dismiss() }, icon = AuroraIcon.Play)
+            Chip(if (liked) "Te gusta" else "Me gusta", false, { state.toggleLike(t) }, icon = if (liked) AuroraIcon.HeartFilled else AuroraIcon.Heart)
+            Chip("Añadir a una lista", false, { state.dialog = AppDialog.AddToPlaylist(listOf(t)) }, icon = AuroraIcon.ListAdd)
+        }
+    }
     Card(width = 640.dp, maxHeight = 680.dp) {
         Row(verticalAlignment = Alignment.Top) {
-            if (video) Column(Modifier.width(260.dp)) { VideoThumb(t); VideoStoryboard(t) }
-            else Artwork(t, 170.dp, large = true)
+            if (video) Column(Modifier.width(if (desk) 260.dp else 140.dp)) { VideoThumb(t); VideoStoryboard(t) }
+            else Artwork(t, if (desk) 170.dp else 110.dp, large = true)
             Column(Modifier.weight(1f).padding(start = 18.dp)) {
                 if (video) VideoBadge(Modifier.padding(bottom = 4.dp))
                 BasicText(t.title, style = Ui.type.h2.copy(color = c.ink), maxLines = 3, overflow = TextOverflow.Ellipsis)
                 BasicText(t.artist, style = Ui.type.body.copy(color = c.mute), modifier = Modifier.padding(top = 4.dp))
-                androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("Reproducir", true, { state.play(listOf(t), 0, "Detalles"); dismiss() }, icon = AuroraIcon.Play)
-                    Chip(if (liked) "Te gusta" else "Me gusta", false, { state.toggleLike(t) }, icon = if (liked) AuroraIcon.HeartFilled else AuroraIcon.Heart)
-                }
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("Añadir a una lista", false, { state.dialog = AppDialog.AddToPlaylist(listOf(t)) }, icon = AuroraIcon.ListAdd)
-                }
+                if (desk) actions()
             }
             IconButton(AuroraIcon.Close, "Cerrar", dismiss, tint = c.mute)
         }
+        // En el móvil, debajo: al lado de la portada se cortaban.
+        if (!desk) actions()
         Box(Modifier.fillMaxWidth().padding(vertical = 16.dp).height(1.dp).background(c.ink.copy(alpha = .1f)))
         val rows = trackDetailRows(t)
         rows.chunked(2).forEach { pair ->
@@ -564,6 +568,7 @@ private fun BoxScope.EditTrackDialog(state: AppState, t: Track, dismiss: () -> U
     var album by remember { mutableStateOf(t.album) }
     var year by remember { mutableStateOf(t.year?.toString().orEmpty()) }
     var genre by remember { mutableStateOf(t.genre.orEmpty()) }
+    var bpm by remember { mutableStateOf(t.bpm?.toString().orEmpty()) }
     val canWrite = state.platform.isDesktop && t.filePath != null && t.mediaType == app.aurora.domain.MediaType.AUDIO
     var writeFile by remember { mutableStateOf(false) }
     Card(width = 520.dp) {
@@ -573,6 +578,7 @@ private fun BoxScope.EditTrackDialog(state: AppState, t: Track, dismiss: () -> U
         Field("Álbum", album) { album = it }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.weight(1f)) { Field("Año", year) { year = it.filter(Char::isDigit).take(4) } }
+            Box(Modifier.weight(1f)) { Field("BPM", bpm) { bpm = it.filter(Char::isDigit).take(3) } }
             Box(Modifier.weight(2f)) { Field("Género", genre) { genre = it } }
         }
         if (canWrite) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -587,6 +593,7 @@ private fun BoxScope.EditTrackDialog(state: AppState, t: Track, dismiss: () -> U
             state.editTrack(t, app.aurora.domain.TrackEdit(
                 title = ch(title, t.title), artist = ch(artist, t.artist), album = ch(album, t.album),
                 year = year.toIntOrNull()?.takeIf { it != t.year }, genre = ch(genre, t.genre),
+                bpm = bpm.toIntOrNull()?.takeIf { it in 30..300 && it != t.bpm },
             ), writeFile)
             dismiss()
         }
@@ -695,7 +702,7 @@ private fun BoxScope.FixMetadataDialog(state: AppState, t: Track, dismiss: () ->
             Chip("Cancelar", false, dismiss)
             Chip("Aplicar", true, { selected?.let { state.applyMetadata(t, it, writeFile, withCover = useCover && selectedCover); dismiss() } })
         }
-        BasicText("Datos de MusicBrainz y portadas de Cover Art Archive. Solo se envían el título y el artista.", style = Ui.type.caption.copy(color = c.mute), modifier = Modifier.padding(top = 10.dp))
+        BasicText("Datos de MusicBrainz, tempo de AcousticBrainz y portadas de Cover Art Archive. Solo se envían el título y el artista.", style = Ui.type.caption.copy(color = c.mute), modifier = Modifier.padding(top = 10.dp))
     }
 }
 

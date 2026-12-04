@@ -52,8 +52,20 @@ enum class LibrarySort(val label: String, val ascLabel: String, val descLabel: S
     DURATION("Duración", "Cortas", "Largas"),
 }
 
-private fun key(s: String) = s.lowercase()
-    .replace('á', 'a').replace('é', 'e').replace('í', 'i').replace('ó', 'o').replace('ú', 'u').replace('ñ', 'n')
+private const val ACCENTED = "áàâãäåéèêëíìîïóòôõöúùûüñç"
+private const val PLAIN = "aaaaaaeeeeiiiiooooouuuunc"
+
+/** Minúsculas y sin tildes, para buscar y ordenar: "Abrázame" → "abrazame". */
+fun String.folded(): String = buildString(length) {
+    for (ch in this@folded.lowercase()) {
+        // Tildes sueltas (nombres de archivo de macOS: "a" + "´").
+        if (ch in '\u0300'..'\u036f') continue
+        val i = if (ch < '\u0080') -1 else ACCENTED.indexOf(ch)
+        append(if (i >= 0) PLAIN[i] else ch)
+    }
+}
+
+private fun key(s: String) = s.folded()
     .trimStart('¿', '¡', '(', '[', '"', '\'', ' ')
 
 /**

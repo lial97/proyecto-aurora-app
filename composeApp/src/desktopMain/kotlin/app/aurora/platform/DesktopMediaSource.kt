@@ -196,6 +196,7 @@ class DesktopMediaSource(
             edit.album?.let { tag.setField(FieldKey.ALBUM, it) }
             edit.year?.let { tag.setField(FieldKey.YEAR, it.toString()) }
             edit.genre?.let { tag.setField(FieldKey.GENRE, it) }
+            edit.bpm?.let { tag.setField(FieldKey.BPM, it.toString()) }
             audio.commit()
             true
         }.getOrDefault(false)
@@ -258,9 +259,9 @@ class DesktopMediaSource(
             album = field(FieldKey.ALBUM) ?: UNKNOWN_ALBUM,
             durationSec = header?.trackLength?.takeIf { it > 0 } ?: Mp4.durationSec(f) ?: 0,
             mediaType = type,
-            bpm = field(FieldKey.BPM)?.toDoubleOrNull()?.toInt()?.takeIf { it in 30..300 },
+            bpm = field(FieldKey.BPM)?.toDoubleOrNull()?.let { app.aurora.domain.usualTempo(it) },
             key = field(FieldKey.KEY),
-            genre = field(FieldKey.GENRE)?.let(::cleanGenre),
+            genre = field(FieldKey.GENRE)?.let(app.aurora.domain.GenreCatalog::fromTag),
             year = field(FieldKey.YEAR)?.let { Regex("""\d{4}""").find(it)?.value?.toInt() },
             releaseDate = field(FieldKey.YEAR),
             dateAddedMs = f.lastModified(),
@@ -291,9 +292,6 @@ class DesktopMediaSource(
             f.isFile && f.nameWithoutExtension.lowercase() in names && f.extension.lowercase() in setOf("jpg", "jpeg", "png", "webp")
         }
     }
-
-    /** ID3v1 guarda géneros como "(17)"; se dejan solo los nombres legibles. */
-    private fun cleanGenre(g: String): String? = g.replace(Regex("""^\(\d+\)"""), "").trim().takeIf { it.isNotEmpty() && !it.all(Char::isDigit) }
 
     private fun xdgUserDir(kind: String): String? = runCatching {
         val p = ProcessBuilder("xdg-user-dir", kind).redirectErrorStream(true).start()

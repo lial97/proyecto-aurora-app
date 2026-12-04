@@ -1,5 +1,6 @@
 package app.aurora.data
 
+import app.aurora.domain.folded
 import app.aurora.platform.HttpClient
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -40,16 +41,20 @@ class MetadataRepository(private val http: HttpClient) {
     private val lock = Mutex()
     private var lastRequestMs = 0L
 
-    suspend fun search(title: String, artist: String?, durationSec: Int = 0): MetadataSearch {
+    suspend fun search(title: String, artist: String?, durationSec: Int = 0): MetadataSearch =
+        MetadataSearch(recordings(title, artist)?.let { rank(it, durationSec) })
+
+    /** Grabaciones de esa canción, sin ordenar; `null` = sin conexión o error del servicio. */
+    suspend fun recordings(title: String, artist: String?): List<MetadataCandidate>? {
         val t = LyricsRepository.cleanTitle(title.trim())
-        if (t.isBlank()) return MetadataSearch(emptyList())
+        if (t.isBlank()) return emptyList()
         val q = buildString {
             append("recording:\"").append(escape(t)).append('"')
             artist?.trim()?.takeIf { it.isNotEmpty() }?.let { append(" AND artist:\"").append(escape(it)).append('"') }
         }
-        val r = request("$BASE/recording?" + LyricsRepository.query("query" to q, "fmt" to "json", "limit" to "25")) ?: return MetadataSearch(null)
-        if (r.code != 200) return MetadataSearch(if (r.code in 400..499) emptyList() else null)
-        return MetadataSearch(rank(parse(r.body), durationSec))
+        val r = request("$BASE/recording?" + LyricsRepository.query("query" to q, "fmt" to "json", "limit" to "25")) ?: return null
+        if (r.code != 200) return if (r.code in 400..499) emptyList() else null
+        return parse(r.body)
     }
 
     /**
@@ -59,7 +64,16 @@ class MetadataRepository(private val http: HttpClient) {
     suspend fun cover(releaseId: String, small: Boolean = false): ByteArray? =
         http.getBytes("https://coverartarchive.org/release/$releaseId/front-${if (small) 250 else 500}", mapOf("User-Agent" to USER_AGENT))
 
-        /** Espera lo necesario para no pasar de 1 petición por segundo; reintenta si el servicio está ocupado. */
+    /**
+     * Etiquetas de género de un artista con sus votos. Vacía si no está en MusicBrainz; `null` si no hay conexión o el
+     * servicio está ocupado. Solo se envía el nombre.
+     */
+    suspend fun artistTags(name: String): List<Pair<String, Int>>? {
+        val r = request("$BASE/artist?" + LyricsRepository.query("query" to "artist:\"${escape(name)}\"", "fmt" to "json", "limit" to "5"))
+        return if (r?.code == 200) parseArtistTags(r.body, name) else null
+    }
+
+    /** Espera lo necesario para no pasar de 1 petición por segundo; reintenta si el servicio está ocupado. */
     private suspend fun request(url: String): app.aurora.platform.HttpResponse? = lock.withLock {
         repeat(3) { attempt ->
             val wait = lastRequestMs + MIN_GAP_MS - Clock.System.now().toEpochMilliseconds()
@@ -74,7 +88,7 @@ class MetadataRepository(private val http: HttpClient) {
 
     companion object {
         private const val BASE = "https://musicbrainz.org/ws/2"
-        private const val USER_AGENT = "Aurora/0.3 ( https://github.com/lial97/proyecto-aurora-app )"
+        internal const val USER_AGENT = "Aurora/0.3 ( https://github.com/lial97/proyecto-aurora-app )"
         private const val MIN_GAP_MS = 1100L
         private val json = Json { ignoreUnknownKeys = true }
 
@@ -105,6 +119,18 @@ class MetadataRepository(private val http: HttpClient) {
                     durationSec = o["length"]?.jsonPrimitive?.longOrNull?.let { (it / 1000).toInt() },
                     score = o["score"]?.jsonPrimitive?.intOrNull ?: 0,
                 )
+            }
+        }.getOrDefault(emptyList())
+
+        /** Etiquetas del artista que se llama como [name] (o tiene ese otro nombre): uno parecido no sirve. */
+        fun parseArtistTags(body: String, name: String): List<Pair<String, Int>> = runCatching {
+            val wanted = name.folded()
+            val found = ((json.parseToJsonElement(body) as JsonObject)["artists"] as? JsonArray).orEmpty().map { it as JsonObject }.firstOrNull { o ->
+                o.str("name")?.folded() == wanted || (o["aliases"] as? JsonArray).orEmpty().any { (it as JsonObject).str("name")?.folded() == wanted }
+            }
+            (found?.get("tags") as? JsonArray).orEmpty().mapNotNull { e ->
+                val t = e as JsonObject
+                t.str("name")?.let { it to (t["count"]?.jsonPrimitive?.intOrNull ?: 0) }
             }
         }.getOrDefault(emptyList())
 

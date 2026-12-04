@@ -26,7 +26,12 @@ bash scripts/medir-android.sh arranque|memoria|cpu|cuadros   # rendimiento (ver 
   - El usuario usa el celular mientras se prueba. Mirar la pantalla antes de tocar, no cambiar sus ajustes sin devolverlos y avisar de cualquier toque equivocado.
 - **Capturas sin el celular:** pruebas temporales en `composeApp/src/desktopTest`, con `ImageComposeScene` de 360–420 dp. La variable `AURORA_SHOTS=/ruta` guarda las imágenes. Ejemplos: `ScrollMemoryTest.kt` y `ContextMenuTest.kt`.
 
-## Estado actual (2026-12-01, v0.5.0)
+## Estado actual (2026-12-03, v0.5.2)
+
+- Terminadas las 5 etapas del plan (mini reproductor, géneros, tempo, temas y fase 2 del celular): ver `BITACORA.md`. Falta probarlas en el A35.
+- De la revisión de diseño quedan la fase 3 (escritorio) y la fase 4 (detalles), sin pedir aún.
+
+## Estado anterior (2026-12-01, v0.5.0)
 
 - **Hecho, falta que el usuario lo pruebe:**
   - **Actualizaciones automáticas** (fase 1): cada 30 días busca en GitHub Releases; Ajustes › Acerca de › Actualizaciones (Avisarme, Descargar e instalar, Nunca). Detalle en la bitácora.

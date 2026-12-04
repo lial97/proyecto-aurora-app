@@ -69,7 +69,7 @@ class TempoStageTest {
         assertEquals(120, byId["a"]?.bpm)
         assertEquals(99, byId["b"]?.bpm, "el BPM de la etiqueta se respeta")
         assertEquals(2, src.decoded, "solo las que no traen BPM")
-        assertTrue(files.read("tempos")!!.decodeToString().contains("a\t120"))
+        assertTrue(files.read("tempos2")!!.decodeToString().contains("a\t120"))
         scope.cancel()
 
         // Otra vez (como al reabrir la app): el tempo sale del archivo y no se vuelve a calcular.

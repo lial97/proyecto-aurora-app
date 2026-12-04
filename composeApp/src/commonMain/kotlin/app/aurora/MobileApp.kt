@@ -93,7 +93,7 @@ fun MobileApp(state: AppState, lib: LibraryState, playback: PlaybackState) {
         tab = t; closePlaylist()
     }
     val tracks = lib.tracks
-    val playlists = remember(tracks, lib.usingSamples, state.liked, state.userPlaylists, state.dailyMix) { state.playlists(tracks, lib.usingSamples) }
+    val playlists = remember(tracks, lib.usingSamples, state.liked, state.userPlaylists, state.dailyMix, state.genres) { state.playlists(tracks, lib.usingSamples) }
     val current = playback.current
     val immersive = layer != null
     val videos = remember(tracks) { tracks.filter { it.mediaType == app.aurora.domain.MediaType.VIDEO } }
@@ -142,13 +142,10 @@ fun MobileApp(state: AppState, lib: LibraryState, playback: PlaybackState) {
             layer = Layer.Player
         }
     }
-    // Los mini reproductores (audio y video) vuelven al cambiar de pista o al reanudar la reproducción.
-    LaunchedEffect(currentId) { state.revealMiniPlayers() }
-    LaunchedEffect(playback.isPlaying) { if (playback.isPlaying) state.revealMiniPlayers() }
     // Si deja de sonar un video (pasa a una canción), se sale de pantalla completa y vuelven las barras.
     LaunchedEffect(playback.hasVideo) { if (!playback.hasVideo && state.videoFullscreen) state.setFullscreen(false) }
     // Un solo mini reproductor: con un video, el mini video flotante; si no, el de audio (ver MiniPlayers.kt).
-    val minis = miniPlayers(currentId, playback.hasVideo, playback.videoEnabled, state.miniPlayerHiddenFor, state.pipClosedFor, state.pipHiddenFor)
+    val minis = miniPlayers(currentId, playback.hasVideo, playback.videoEnabled, state.pipClosedFor)
     val userName by state.settings.userName.collectAsState()
     // Relleno inferior de todas las listas: lo que mide de verdad el bloque de abajo (mini reproductor,
     // pestañas y la barra de navegación del sistema, sea de gestos o de 3 botones) + 16 dp.
@@ -236,7 +233,9 @@ fun MobileApp(state: AppState, lib: LibraryState, playback: PlaybackState) {
                     onEditName = { state.dialog = AppDialog.EditName },
                     dailyMix = { app.aurora.components.DailyMixCard(state, { openPlaylist(it) }, Modifier.padding(top = 16.dp)) },
                 )
-                t == Tab.Search -> SearchScreen(tracks, bottomPadding, { q, i -> state.play(q, i, "Búsqueda") }, menu, onOpenSettings = openSettings)
+                t == Tab.Search -> SearchScreen(tracks, bottomPadding, { q, i -> state.play(q, i, "Búsqueda") }, menu, onOpenSettings = openSettings,
+                    recent = state.recentSearches, onRemember = state::rememberSearch, onForget = state::forgetSearch,
+                    genres = state.genres, plays = { state.stats.get(it.id).count }, onOpenPlaylist = { openPlaylist(it) })
                 t == Tab.Library -> LibraryScreen(
                     lib, playback, bottomPadding,
                     onPlay = { q, i -> state.play(q, i, "Tu biblioteca") },
@@ -326,9 +325,9 @@ fun MobileApp(state: AppState, lib: LibraryState, playback: PlaybackState) {
             app.aurora.components.PipVideo(
                 playback, player,
                 onExpand = { layer = Layer.Video },
-                onClose = { state.pipClosedFor = currentId },
+                onClose = { state.closePip() },
                 width = 200.dp,
-                // Deslizarlo quita también el mini reproductor (y al revés): van en conjunto.
+                // En pausa, deslizarlo cierra la reproducción (igual que el mini reproductor de audio).
                 onSwipeDismiss = { state.dismissMiniPlayers() },
             )
         }

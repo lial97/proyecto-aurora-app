@@ -8,26 +8,28 @@ import kotlin.random.Random
 data class PlayHistory(val count: Int, val lastMs: Long?)
 
 /**
- * "Tu mezcla de hoy": canciones elegidas según lo que más se escucha.
+ * "Tu mezcla de hoy": canciones que combinan entre sí, elegidas según lo que más se escucha.
  *
  * 1. Peso de cada canción escuchada: veces × caída por antigüedad (vale la mitad cada [HALF_LIFE_DAYS] días), más un
  *    extra si es Me gusta.
- * 2. Afinidad: ese peso sumado por artista y por género (normalizados de 0 a 1).
- * 3. Puntaje de cada canción: 0,45 × afinidad de su género + 0,35 × afinidad de su artista + 0,20 × novedad (lo que
- *    no sonó hace tiempo). Lo que sonó hoy se deja fuera y lo de la mezcla anterior pesa menos. Un poco de azar con
- *    la fecha como semilla: cada día cambia, pero el mismo día da la misma mezcla.
- * 4. Las [SIZE] mejores, como mucho [MAX_PER_ARTIST] por artista, sin videos, en orden mezclado.
- * Sin historial (biblioteca nueva): Me gusta, lo añadido hace poco y azar.
+ * 2. Familia del día: una al azar, con más probabilidad cuanto más se escucha. La mezcla solo lleva esa familia y las que
+ *    combinan con ella y entre sí ([familiesAround]): nunca reggaetón con ranchera.
+ * 3. Puntaje de cada canción: 0,45 × su familia (1 si es la del día, 0,5 si la acompaña) + 0,35 × afinidad de su artista
+ *    + 0,20 × novedad (lo que no sonó hace tiempo). Lo que sonó hoy se deja fuera y lo de la mezcla anterior pesa menos.
+ *    Un poco de azar con la fecha como semilla: cada día cambia, pero el mismo día da la misma mezcla.
+ * 4. Las [SIZE] mejores, como mucho [MAX_PER_ARTIST] por artista (el doble si salen menos de [SHORT_SIZE]), sin videos, en
+ *    orden mezclado. Si no hay tantas que combinen, la mezcla es más corta.
+ * Sin historial (biblioteca nueva): Me gusta, lo añadido hace poco y azar. Si no se sabe el género de ninguna canción, se
+ * elige entre todas.
  */
 object DailyMix {
     const val SIZE = 25
     const val MAX_PER_ARTIST = 3
+    private const val SHORT_SIZE = 15
+    /** Canciones que debe poder aportar una familia para ser la del día (si alguna llega). */
+    private const val MIN_ANCHOR = 8
     private const val HALF_LIFE_DAYS = 30.0
     private const val DAY_MS = 86_400_000L
-
-    /** Géneros de una pista, normalizados ("Pop & Rock" → pop, rock). */
-    fun genresOf(t: Track): List<String> =
-        t.genre.orEmpty().split('&', ',', '/', ';').map { it.trim().lowercase() }.filter { it.isNotEmpty() }
 
     fun build(
         tracks: List<Track>,
@@ -36,6 +38,7 @@ object DailyMix {
         nowMs: Long,
         dateKey: String,
         previous: Set<String> = emptySet(),
+        genres: Map<String, Genre> = resolveGenres(tracks).genres,
     ): List<Track> {
         val songs = tracks.filter { it.mediaType == MediaType.AUDIO }
         if (songs.isEmpty()) return emptyList()
@@ -48,67 +51,85 @@ object DailyMix {
         }
         val weights = songs.associate { it.id to weight(it) }
         val artistAff = HashMap<String, Double>()
-        val genreAff = HashMap<String, Double>()
-        for (t in songs) {
-            val w = weights.getValue(t.id).takeIf { it > 0 } ?: continue
-            artistAff.merge(t.artist.lowercase(), w, Double::plus)
-            val g = genresOf(t)
-            for (name in g) genreAff.merge(name, w / g.size, Double::plus)
-        }
+        for (t in songs) weights.getValue(t.id).takeIf { it > 0 }?.let { artistAff.merge(t.artist.lowercase(), it, Double::plus) }
         val maxArtist = artistAff.values.maxOrNull() ?: 0.0
-        val maxGenre = genreAff.values.maxOrNull() ?: 0.0
+
+        val byFamily = songs.filter { it.id in genres }.groupBy { genres.getValue(it.id).family }
+        val anchor = pickFamily(byFamily, weights, rnd)
+        val fits = if (anchor == null) songs else {
+            val crew = familiesAround(anchor, affinity(byFamily, weights))
+            songs.filter { genres[it.id]?.family in crew }
+        }
 
         fun novelty(t: Track): Double {
             val last = history(t.id).lastMs ?: return 1.0
             val days = (nowMs - last) / DAY_MS.toDouble()
             return if (days < 3) 0.2 else min(1.0, days / 14)
         }
-        val heardToday = songs.filter { s -> history(s.id).lastMs?.let { nowMs - it < DAY_MS } == true }.map { it.id }.toSet()
         // Lo de hoy se deja fuera, salvo que sin ello no alcance para la mezcla.
-        val pool = songs.filter { it.id !in heardToday }.takeIf { it.size >= SIZE } ?: songs
+        val pool = fits.filter { s -> history(s.id).lastMs?.let { nowMs - it < DAY_MS } != true }.takeIf { it.size >= SIZE } ?: fits
 
-        val scored = if (maxArtist == 0.0 && maxGenre == 0.0) {
+        val scored = if (maxArtist == 0.0) {
             // Sin historial: Me gusta, añadidas hace poco y azar.
             val newest = pool.maxOf { it.dateAddedMs }.coerceAtLeast(1)
-            pool.map { t -> t to ((if (t.id in liked) 1.0 else 0.0) + 0.6 * t.dateAddedMs / newest + rnd.nextDouble()) }
+            pool.map { t -> t to (0.6 * t.dateAddedMs / newest + rnd.nextDouble()) }
         } else pool.map { t ->
-            val g = genresOf(t).maxOfOrNull { genreAff[it] ?: 0.0 } ?: 0.0
-            val a = artistAff[t.artist.lowercase()] ?: 0.0
-            var s = 0.45 * (if (maxGenre > 0) g / maxGenre else 0.0) + 0.35 * (if (maxArtist > 0) a / maxArtist else 0.0) +
-                0.20 * novelty(t) + 0.15 * rnd.nextDouble()
+            val g = if (anchor == null) 0.0 else if (genres[t.id]?.family == anchor) 1.0 else 0.5
+            var s = 0.45 * g + 0.35 * (artistAff[t.artist.lowercase()] ?: 0.0) / maxArtist + 0.20 * novelty(t) + 0.15 * rnd.nextDouble()
             if (t.id in previous) s -= 0.3
             t to s
         }
 
         val perArtist = HashMap<String, Int>()
         val chosen = ArrayList<Track>()
-        for ((t, _) in scored.sortedByDescending { it.second }) {
-            val key = t.artist.lowercase()
-            if ((perArtist[key] ?: 0) >= MAX_PER_ARTIST) continue
-            perArtist[key] = (perArtist[key] ?: 0) + 1
-            chosen += t
-            if (chosen.size == SIZE) break
+        val best = scored.sortedByDescending { it.second }.map { it.first }
+        fun take(max: Int, size: Int) {
+            for (t in best) {
+                if (chosen.size >= size) break
+                val key = t.artist.lowercase()
+                if ((perArtist[key] ?: 0) >= max || t in chosen) continue
+                perArtist[key] = (perArtist[key] ?: 0) + 1
+                chosen += t
+            }
         }
+        take(MAX_PER_ARTIST, SIZE)
+        // Pocos artistas que combinen: se repiten más, hasta una lista razonable.
+        take(MAX_PER_ARTIST * 2, SHORT_SIZE)
         return chosen.shuffled(rnd)
+    }
+
+    /** Cuánto gusta cada familia: lo escuchado o, si no hay historial, cuántas canciones tiene. */
+    private fun affinity(byFamily: Map<GenreFamily, List<Track>>, weights: Map<String, Double>): Map<GenreFamily, Double> {
+        val heard = byFamily.mapValues { (_, l) -> l.sumOf { weights[it.id] ?: 0.0 } }
+        return if (heard.values.any { it > 0 }) heard else byFamily.mapValues { it.value.size.toDouble() }
+    }
+
+    private fun pickFamily(byFamily: Map<GenreFamily, List<Track>>, weights: Map<String, Double>, rnd: Random): GenreFamily? {
+        fun usable(l: List<Track>) = l.groupBy { it.artist.lowercase() }.values.sumOf { min(it.size, MAX_PER_ARTIST) }
+        val options = byFamily.filterValues { usable(it) >= MIN_ANCHOR }.ifEmpty { byFamily }
+        val aff = affinity(options, weights).entries.sortedBy { it.key.ordinal }
+        var left = rnd.nextDouble() * aff.sumOf { it.value }
+        for ((f, w) in aff) { left -= w; if (left < 0) return f }
+        return aff.lastOrNull()?.key
     }
 
     /**
      * Nombre según los géneros de la mezcla: los que tienen al menos el 10 % de las canciones, los más presentes
-     * primero y como mucho 3 ("Rock/Pop" con 18 de rock y 3 de pop). Si las canciones no traen género (pasa en
-     * Android con muchos archivos), los artistas que más aparecen, con la misma regla. Si no, "Mezcla variada".
+     * primero y como mucho 3 ("Rock/Pop" con 18 de rock y 3 de pop). Si no se sabe el género de ninguna, los artistas
+     * que más aparecen, con la misma regla. Si no, "Mezcla variada".
      */
-    fun name(mix: List<Track>): String {
-        val genres = HashMap<String, Int>()
-        for (t in mix) genresOf(t).firstOrNull()?.let { genres.merge(it, 1, Int::plus) }
-        if (genres.isNotEmpty()) return top(genres, 3) { e -> e.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } } }
-        val artists = HashMap<String, Int>()
-        for (t in mix) t.artist.takeIf { it.isNotBlank() && it != UNKNOWN_ARTIST }?.let { artists.merge(it, 1, Int::plus) }
-        return if (artists.isEmpty()) "Mezcla variada" else top(artists, 2) { it }
+    fun name(mix: List<Track>, genres: Map<String, Genre> = resolveGenres(mix).genres): String {
+        val counts = HashMap<String, Int>()
+        for (t in mix) genres[t.id]?.let { counts.merge(it.name, 1, Int::plus) }
+        if (counts.isNotEmpty()) return top(counts, 3)
+        for (t in mix) t.artist.takeIf { it.isNotBlank() && it != UNKNOWN_ARTIST }?.let { counts.merge(it, 1, Int::plus) }
+        return if (counts.isEmpty()) "Mezcla variada" else top(counts, 2)
     }
 
     /** Los que tienen al menos el 10 % del total, de mayor a menor, como mucho [max], unidos con "/". */
-    private fun top(counts: Map<String, Int>, max: Int, show: (String) -> String): String {
+    private fun top(counts: Map<String, Int>, max: Int): String {
         val total = counts.values.sum()
-        return counts.entries.sortedByDescending { it.value }.filter { it.value * 10 >= total }.take(max).joinToString("/") { show(it.key) }
+        val order = counts.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+        return order.filter { it.value * 10 >= total }.ifEmpty { order }.take(max).joinToString("/") { it.key }
     }
 }

@@ -4,8 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class MiniPlayersTest {
-    private fun rule(hasVideo: Boolean, videoEnabled: Boolean = true, mini: String? = null, closed: String? = null, hidden: String? = null) =
-        miniPlayers("x", hasVideo, videoEnabled, mini, closed, hidden)
+    private fun rule(hasVideo: Boolean, videoEnabled: Boolean = true, closed: String? = null) =
+        miniPlayers("x", hasVideo, videoEnabled, closed)
 
     @Test fun songShowsOnlyTheAudioMiniPlayer() = assertEquals(MiniPlayers(audio = true, video = false), rule(hasVideo = false))
 
@@ -17,13 +17,8 @@ class MiniPlayersTest {
     @Test fun audioOnlyVideoUsesTheAudioMiniPlayer() =
         assertEquals(MiniPlayers(audio = true, video = false), rule(hasVideo = true, videoEnabled = false))
 
-    @Test fun swipingInPauseHidesBoth() {
-        assertEquals(MiniPlayers(audio = false, video = false), rule(hasVideo = true, mini = "x", hidden = "x"))
-        assertEquals(MiniPlayers(audio = false, video = false), rule(hasVideo = false, mini = "x", hidden = "x"))
-    }
+    @Test fun closedForAnotherTrackDoesNotApply() =
+        assertEquals(MiniPlayers(audio = false, video = true), rule(hasVideo = true, closed = "y"))
 
-    @Test fun hiddenForAnotherTrackDoesNotApply() =
-        assertEquals(MiniPlayers(audio = false, video = true), rule(hasVideo = true, mini = "y", closed = "y", hidden = "y"))
-
-    @Test fun nothingPlaying() = assertEquals(MiniPlayers(audio = false, video = false), miniPlayers(null, false, true, null, null, null))
+    @Test fun nothingPlaying() = assertEquals(MiniPlayers(audio = false, video = false), miniPlayers(null, false, true, null))
 }

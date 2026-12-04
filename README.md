@@ -8,10 +8,11 @@ depende del tempo y el color de énfasis sale de la portada.
 
 ![](docs/capturas/escritorio-inicio.jpg)
 
-**Los 12 temas** — Aurora, Póster, Pétalo, Seda, Carbono, Estadio, Bruma, Casete, Acuarela, Bosque, Grafito y Rockola
+**Los 16 temas** — Aurora, Póster, Pétalo, Seda, Carbono, Estadio, Bruma, Casete, Acuarela, Bosque, Grafito, Rockola, Alba, Sereno, Lima y Boreal
 
 ![](docs/capturas/escritorio-12-temas.jpg)
 ![](docs/capturas/movil-12-temas.jpg)
+![](docs/capturas/alba-sereno-lima-boreal.jpg)
 
 **Tu mezcla de hoy:** cada día, 25 canciones según los géneros y artistas que más escuchas. Si te gusta, se guarda
 en tus listas; si no, al día siguiente llega otra.
@@ -22,7 +23,7 @@ Rockola… Las animaciones solo corren mientras suena y se apagan con "Reducir m
 
 > Estado: busca tu música y tus videos en las carpetas que elijas, los reproduce con VLC en escritorio (modo cine y
 > pantalla completa) y con Media3 en Android (notificación, pantalla de bloqueo y 3 widgets), letras sincronizadas,
-> listas, ecualizador y 12 temas. Descargas para Android, Windows y Linux en la
+> listas, ecualizador y 16 temas. Descargas para Android, Windows y Linux en la
 > [página de la última versión](https://github.com/lial97/proyecto-aurora-app/releases/latest).
 
 ¿Cómo se usa? Lee la [guía rápida](docs/GUIA-RAPIDA.md) o el [manual de usuario](docs/MANUAL.md).

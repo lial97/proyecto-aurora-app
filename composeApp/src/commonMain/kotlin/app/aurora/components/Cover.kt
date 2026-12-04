@@ -249,14 +249,14 @@ fun Hero(track: Track?, size: Dp, modifier: Modifier = Modifier, scale: Float = 
             track, size, modifier.then(g).shadow(22.dp, shape, ambientColor = Color(0x331F2A24), spotColor = Color(0x331F2A24)), large = true,
         )
         // Se completan con cada tema nuevo.
-        // Grafito: sombra negra profunda y un reflejo azul muy suave (elipse al 18 %) debajo.
+        // Grafito: sombra negra profunda y un reflejo del énfasis muy suave (elipse al 18 %) debajo.
         HeroStyle.DEEP_SHADOW -> Box(
             modifier.then(g).drawBehind {
                 val w = this.size.width * .78f
                 val h = 18.dp.toPx()
                 val center = Offset(this.size.width / 2, this.size.height + 10.dp.toPx())
                 drawOval(
-                    Brush.radialGradient(listOf(Color(0xFF8AB4FF).copy(alpha = .18f), Color.Transparent), center, w / 2),
+                    Brush.radialGradient(listOf(c.accent.copy(alpha = .18f), Color.Transparent), center, w / 2),
                     topLeft = Offset(center.x - w / 2, center.y - h / 2), size = Size(w, h),
                 )
             },

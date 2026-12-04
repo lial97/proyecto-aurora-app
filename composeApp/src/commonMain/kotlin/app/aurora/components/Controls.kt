@@ -14,7 +14,6 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,25 +83,31 @@ fun Modifier.surface(shape: Shape = Ui.shapes.card, color: Color = Ui.colors.sur
 /**
  * Debajo de una superficie transparente se pinta el fondo del tema, para que las decoraciones
  * (el círculo de Póster, los círculos de Seda…) queden siempre detrás y no se vean a través del texto.
- * En Aurora no: sus tarjetas son de vidrio a propósito y sus luces son suaves.
+ * En Aurora y en los fondos de colores suaves no: sus tarjetas dejan ver el color a propósito.
  */
 @Composable
 fun opaqueBase(color: Color): Modifier =
-    if (color.alpha < 1f && Ui.theme.backdrop != app.aurora.theme.BackdropStyle.AURORA_LIGHTS) Modifier.background(Ui.colors.background) else Modifier
+    if (color.alpha < 1f && Ui.theme.backdrop !in SeeThroughBackdrops) Modifier.background(Ui.colors.background) else Modifier
+
+private val SeeThroughBackdrops = setOf(
+    app.aurora.theme.BackdropStyle.AURORA_LIGHTS, app.aurora.theme.BackdropStyle.LIGHT_CURVE, app.aurora.theme.BackdropStyle.VERTICAL_GRADIENT,
+)
 
 /** Clic con escala de pulsación (.9 en íconos, .92 en el principal; spec §7) y realce al pasar el cursor. */
 @Composable
-fun Modifier.pressable(label: String, pressedScale: Float = .9f, hoverBg: Boolean = false, onClick: () -> Unit): Modifier {
+fun Modifier.pressable(
+    label: String, pressedScale: Float = .9f, hoverBg: Boolean = false,
+    /** Forma del contorno de foco (teclado). */
+    focusShape: Shape = Ui.shapes.card,
+    onClick: () -> Unit,
+): Modifier {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val hovered by source.collectIsHoveredAsState()
     val s by animateFloatAsState(if (pressed) pressedScale else 1f, tween(120))
     val hover = if (hoverBg && hovered) Ui.colors.ink.copy(alpha = .07f) else Color.Transparent
-    val focused by source.collectIsFocusedAsState()
-    // "Foco reforzado": contorno grueso con el color de énfasis al moverse con el teclado.
-    val ring = if (Ui.prefs.strongFocus && focused) Modifier.border(3.dp, Ui.colors.accent, Ui.shapes.card) else Modifier
     return scale(s)
-        .then(ring)
+        .focusRing(source, focusShape)
         .semantics { contentDescription = label }
         .hoverable(source)
         .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
@@ -122,6 +127,7 @@ fun Modifier.pressableLong(
     val pressed by source.collectIsPressedAsState()
     val s by animateFloatAsState(if (pressed) pressedScale else 1f, tween(120))
     return scale(s)
+        .focusRing(source)
         .semantics { contentDescription = label }
         .hoverable(source)
         .combinedClickable(
@@ -156,6 +162,7 @@ private fun PressKey(
     val down by animateDpAsState(if (pressed) 3.dp else 0.dp, tween(80))
     Box(
         modifier.padding(bottom = 4.dp).width(width).height(height)
+            .focusRing(source, RoundedCornerShape(10.dp))
             .semantics { contentDescription = label }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
             .keyFace(fill, Ui.colors.ink, RoundedCornerShape(10.dp), down),
@@ -191,7 +198,7 @@ fun IconButton(
         modifier.size(size).clip(CircleShape)
             .background(if (hovered) Ui.colors.ink.copy(alpha = .09f) else Color.Transparent)
             .hoverable(source)
-            .pressable(label, onClick = onClick),
+            .pressable(label, focusShape = CircleShape, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, tint, size = iconSize) }
 }
@@ -229,7 +236,7 @@ fun PlayButton(playing: Boolean, size: Dp, onClick: () -> Unit, modifier: Modifi
         PlayDecoration.NONE -> Modifier
     }
     Box(
-        modifier.width(w).height(size).pressable(if (playing) "Pausar" else "Reproducir", .92f, onClick = onClick).then(glow),
+        modifier.width(w).height(size).pressable(if (playing) "Pausar" else "Reproducir", .92f, focusShape = shape, onClick = onClick).then(glow),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.matchParentSize().clip(shape).background(c.playBg), contentAlignment = Alignment.Center) {
@@ -281,7 +288,11 @@ fun ProgressBar(
             // Capa propia: la onda y el avance redibujan solo la barra, no toda la pantalla.
             .graphicsLayer()
             .hoverable(source)
-            .semantics { contentDescription = "Progreso" }
+            // El valor va de 5 en 5 %: así el lector de pantalla no lo repite cada segundo.
+            .adjustable(
+                "Progreso", (target * 20).toInt() / 20f,
+                onStep = { if (durationSec > 0) onSeek((positionSec + it * 5).coerceIn(0, durationSec)) }, onSet = ::seek,
+            )
             .pointerInput(durationSec) { detectTapGestures { seek(at(it.x, size.width)) } }
             .pointerInput(durationSec) {
                 detectHorizontalDragGestures(
@@ -402,7 +413,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     // Misma cadena de modificadores en ambos estados; la escala de pulsación va por fuera.
     Row(
         modifier
-            .pressable(text, .95f, onClick = onClick)
+            .pressable(text, .95f, focusShape = shape, onClick = onClick)
             .clip(shape)
             .then(opaqueBase(if (selected) c.chipOn else c.surface))
             .background(if (selected) c.chipOn else c.surface)

@@ -46,6 +46,7 @@ import app.aurora.AppState
 import app.aurora.components.VideoSurface
 import app.aurora.components.trackContextMenu
 import app.aurora.components.Artwork
+import app.aurora.components.adjustable
 import app.aurora.components.AuroraIcon
 import app.aurora.components.Avatar
 import app.aurora.components.Hero
@@ -229,6 +230,7 @@ private fun VolumeSlider(volume: Float, onChange: (Float) -> Unit) {
     val c = Ui.colors
     Box(
         Modifier.width(96.dp).height(18.dp)
+            .adjustable("Nivel de volumen", volume, onStep = { onChange((volume + it * .05f).coerceIn(0f, 1f)) }, onSet = onChange)
             .pointerInput(Unit) { detectTapGestures { onChange(it.x / size.width) } }
             .pointerInput(Unit) { detectHorizontalDragGestures { ch, _ -> onChange((ch.position.x / size.width).coerceIn(0f, 1f)) } }
             .drawBehind {

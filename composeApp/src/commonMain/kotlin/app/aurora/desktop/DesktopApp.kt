@@ -136,7 +136,7 @@ fun DesktopApp(state: AppState, lib: LibraryState, playback: PlaybackState) {
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val player = state.player
     val tracks = lib.tracks
-    val playlists = remember(tracks, lib.usingSamples, state.liked, state.userPlaylists) { state.playlists(tracks, lib.usingSamples) }
+    val playlists = remember(tracks, lib.usingSamples, state.liked, state.userPlaylists, state.dailyMix, state.genres) { state.playlists(tracks, lib.usingSamples) }
     val nowPlaying = nav.current == DView.NowPlaying
     // Al empezar un video se abre el modo cine.
     LaunchedEffect(state.videoRequests) { if (state.videoRequests > 0) { state.videoInBackground = false; nav.go(DView.Video) } }

@@ -6,7 +6,7 @@ No es Spotify: no necesita internet ni cuenta, y no tiene anuncios. Es gratis.
 ## Qué hace
 
 - 🎵 **Reproduce tu música y tus videos** de las carpetas que elijas.
-- 🎨 **12 temas** de colores y estilos. En el tema Aurora, los colores cambian con cada canción.
+- 🎨 **16 temas** de colores y estilos. En el tema Aurora, los colores cambian con cada canción.
 - 🎤 **Letras tipo karaoke**: se descargan solas y van marcando la línea que suena.
 - ✨ **Tu mezcla de hoy**: cada día, 25 canciones según lo que más escuchas.
 - 📋 **Listas propias**, con canciones y videos mezclados.

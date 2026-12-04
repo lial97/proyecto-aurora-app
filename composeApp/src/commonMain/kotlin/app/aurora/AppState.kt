@@ -105,6 +105,18 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
         private set
     val lyricsRepo = app.aurora.data.LyricsRepository(platform.http, platform.textCache, platform.store)
     val metadata = app.aurora.data.MetadataRepository(platform.http)
+    private val tempos = app.aurora.data.TempoRepository(platform.store, platform.http, metadata)
+    private val artistGenres = app.aurora.data.ArtistGenreRepository(platform.store, metadata)
+
+    /** Género de cada canción (por id) que se pudo averiguar: lo usan las mezclas. */
+    var genres by mutableStateOf<Map<String, app.aurora.domain.Genre>>(emptyMap())
+        private set
+    // Aquí arriba porque la búsqueda de géneros puede empezar ya en el `init`.
+    private var unknownArtists: List<String> = emptyList()
+    private var genreJob: kotlinx.coroutines.Job? = null
+    private var genreRetryAtMs = 0L
+    /** Artistas ya revisados: la biblioteca avisa muchas veces sin que cambien. */
+    private var genresAskedFor: List<String>? = null
 
     /** Letra de la pista actual (archivo, caché o LRCLIB). */
     var lyrics by mutableStateOf<app.aurora.data.LyricsState>(app.aurora.data.LyricsState.None)
@@ -118,10 +130,6 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
 
     /** Lista desde la que empezó la cola actual (`null` = otra procedencia). */
     var playingPlaylistId by mutableStateOf<String?>(null)
-        private set
-
-    /** Pista para la que se cerró el mini reproductor deslizándolo (solo en pausa). */
-    var miniPlayerHiddenFor by mutableStateOf<String?>(null)
         private set
 
     var dialog by mutableStateOf<AppDialog?>(null)
@@ -175,10 +183,6 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
      * Dura hasta que cambia la pista: pausar y reanudar no lo vuelve a mostrar.
      */
     var pipClosedFor by mutableStateOf<String?>(null)
-
-    /** Pista para la que se quitó el mini video deslizándolo en pausa: vuelve al reanudar ([revealMiniPlayers]). */
-    var pipHiddenFor by mutableStateOf<String?>(null)
-        private set
 
     /** El usuario eligió "Canción" con un video sonando: los videos siguientes no se abren solos. */
     var videoInBackground by mutableStateOf(false)
@@ -262,13 +266,21 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
         }
         // La mezcla del día: al tener la biblioteca y, con la app abierta, cuando cambia el día.
         scope.launch {
-            library.state.collect { l -> if ((l.scannedOnce || l.fromCache) && !l.usingSamples && l.tracks.isNotEmpty()) refreshDailyMix(l.tracks) }
+            var seen: List<Track>? = null
+            library.state.collect { l ->
+                if ((!l.scannedOnce && !l.fromCache) || l.usingSamples || l.tracks.isEmpty()) return@collect
+                if (l.scanned !== seen) { seen = l.scanned; refreshGenres(l.scanned) }
+                refreshDailyMix(l.tracks)
+                if (l.scannedOnce) lookUpArtistGenres()
+            }
         }
+        scope.launch { prefsRepo.prefs.map { it.artistGenres }.distinctUntilChanged().collect { if (library.state.value.scannedOnce) lookUpArtistGenres() } }
         scope.launch {
             while (true) {
                 kotlinx.coroutines.delay(15 * 60_000L)
                 val l = library.state.value
                 if (l.scannedOnce && !l.usingSamples && dailyMix?.let { dailyMixRepo.current()?.dateKey != todayKey() } != false) refreshDailyMix(l.tracks)
+                if (l.scannedOnce) lookUpArtistGenres() // lo que quedó pendiente por falta de conexión
             }
         }
         // El modo aleatorio se recuerda (notificación, widgets y app lo comparten).
@@ -305,6 +317,8 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
     companion object {
         const val KEY_SHUFFLE = "aleatorio"
         const val KEY_LAST = "ultima_cancion"
+        const val KEY_RESUME = "resume"
+        private const val KEY_SEARCHES = "busquedas_recientes"
         const val DAILY_MIX_ID = "mix-today"
         /** Canciones de la mezcla que deben sonar antes de preguntar si gustó. */
         const val DAILY_MIX_ASK_AFTER = 3
@@ -327,6 +341,42 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
         if (p.positionSec < 2) countedFor = countedFor.takeIf { it == t.id && p.positionSec > 0 }
     }
 
+    // --- Géneros ---
+
+    private suspend fun refreshGenres(tracks: List<Track>) {
+        val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            app.aurora.domain.resolveGenres(tracks, { edits.get(it)?.genre != null }, artistGenres::saved)
+        }
+        unknownArtists = r.unknownArtists
+        genres = r.genres
+    }
+
+    /**
+     * Pregunta en segundo plano el género de los artistas que no lo traen claro (una petición por segundo, una vez por
+     * artista). Al terminar se rehacen las mezclas. Sin conexión, se vuelve a intentar más tarde.
+     */
+    private fun lookUpArtistGenres() {
+        fun now() = kotlin.time.Clock.System.now().toEpochMilliseconds()
+        if (!prefsRepo.prefs.value.artistGenres) { genreJob?.cancel(); return }
+        if (genreJob?.isActive == true || unknownArtists.isEmpty() || unknownArtists === genresAskedFor || library.state.value.usingSamples || now() < genreRetryAtMs) return
+        genreJob = scope.launch {
+            val inLibrary = library.state.value.scanned.mapTo(HashSet()) { it.artist }
+            val artists = unknownArtists
+            var asked = 0
+            var done = true
+            search@ for (artist in artists) for (name in artistGenres.pending(artist, inLibrary)) {
+                if (!artistGenres.fetch(name)) { genreRetryAtMs = now() + 10 * 60_000L; done = false; break@search }
+                asked++
+                if (artistGenres.saved(name) != null) break
+            }
+            if (done) genresAskedFor = artists
+            if (asked == 0) return@launch
+            refreshGenres(library.state.value.scanned)
+            dailyMixRepo.renewIfUntouched()
+            refreshDailyMix(library.state.value.tracks)
+        }
+    }
+
     // --- Mezcla del día ---
 
     private fun todayKey(): String =
@@ -340,14 +390,14 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
             dailyMixRepo.ensure(key) { previous ->
                 app.aurora.domain.DailyMix.build(
                     tracks, { id -> stats.get(id).let { app.aurora.domain.PlayHistory(it.count, it.lastMs) } }, likedNow,
-                    kotlin.time.Clock.System.now().toEpochMilliseconds(), key, previous,
+                    kotlin.time.Clock.System.now().toEpochMilliseconds(), key, previous, genres,
                 ).map { it.id }
             }
         }
         val byId = tracks.associateBy { it.id }
         val mixTracks = saved.trackIds.mapNotNull { byId[it] }
         if (mixTracks.isEmpty()) { dailyMix = null; return }
-        val name = app.aurora.domain.DailyMix.name(mixTracks)
+        val name = app.aurora.domain.DailyMix.name(mixTracks, genres)
         dailyMix = DailyMixView(
             Playlist(DAILY_MIX_ID, name, mixTracks.map { it.id }, listOf(0xFFFF8A3D, 0xFFFF3D8B, 0xFF7A5CFF), "Tu mezcla de hoy · ${mixTracks.size} canciones"),
             saved.answer,
@@ -380,17 +430,20 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
 
     fun saveResumePoint(p: app.aurora.player.PlaybackState) {
         if (!prefsRepo.prefs.value.resume || p.current?.filePath == null) return
-        platform.store.put("resume", (listOf(p.index.toString(), p.positionSec.toString()) + p.queue.map { it.id }).joinToString("\n"))
+        platform.store.put(KEY_RESUME, (listOf(p.index.toString(), p.positionSec.toString()) + p.queue.map { it.id }).joinToString("\n"))
     }
 
     private var restored = false
+
+    /** La cola guardada todavía va a volver (falta que cargue la biblioteca): los widgets la esperan. */
+    val resumePending: Boolean get() = !restored && prefsRepo.prefs.value.resume && platform.store.get(KEY_RESUME) != null
 
     /** Al terminar el primer escaneo, retoma la cola y el segundo donde se quedó (en pausa). */
     fun restoreIfNeeded(tracks: List<Track>) {
         if (restored || player.state.value.current != null || tracks.isEmpty()) return
         restored = true
         if (!prefsRepo.prefs.value.resume) return
-        val lines = platform.store.get("resume")?.split('\n') ?: return
+        val lines = platform.store.get(KEY_RESUME)?.split('\n') ?: return
         val index = lines.getOrNull(0)?.toIntOrNull() ?: return
         val pos = lines.getOrNull(1)?.toIntOrNull() ?: 0
         val byId = tracks.associateBy { it.id }
@@ -435,7 +488,49 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
         offsets.set(t.id, lyricsOffsetMs)
     }
 
+    // --- Búsquedas recientes ---
+
+    /** Las últimas búsquedas, la más nueva primero. Solo se guardan en este equipo. */
+    var recentSearches by mutableStateOf(platform.store.get(KEY_SEARCHES)?.lines()?.filter { it.isNotBlank() }.orEmpty())
+        private set
+
+    fun rememberSearch(query: String) {
+        val q = query.trim().replace('\n', ' ')
+        if (q.length < 2) return
+        saveSearches((listOf(q) + recentSearches.filterNot { it.equals(q, ignoreCase = true) }).take(6))
+    }
+
+    /** Olvida una búsqueda, o todas con `null`. */
+    fun forgetSearch(query: String?) = saveSearches(if (query == null) emptyList() else recentSearches - query)
+
+    private fun saveSearches(list: List<String>) {
+        recentSearches = list
+        platform.store.put(KEY_SEARCHES, list.joinToString("\n").ifEmpty { null })
+    }
+
     // --- Editar datos ---
+
+    /** Un archivo no se escribe dos veces a la vez (los datos y, un momento después, el tempo). */
+    private val tagLock = kotlinx.coroutines.sync.Mutex()
+
+    private suspend fun writeTags(t: Track, e: app.aurora.domain.TrackEdit): Boolean {
+        tagLock.lock()
+        return try { platform.media.writeTags(t, e) } finally { tagLock.unlock() }
+    }
+
+    /** Busca el tempo de la canción ya corregida y lo guarda con sus datos. */
+    private suspend fun findTempo(t: Track, writeToFile: Boolean) {
+        val family = (app.aurora.domain.GenreCatalog.specific(t.genre).firstOrNull() ?: genres[t.id])?.family
+        val bpm = tempos.find(t.title, t.artist, t.durationSec, family) ?: return
+        val e = app.aurora.domain.TrackEdit(bpm = bpm)
+        edits.set(t.id, e.mergedOnto(edits.get(t.id)))
+        library.applyEdit(t.id, e)
+        val now = player.state.value.queue.firstOrNull { it.id == t.id }
+        if (now != null) player.updateTrack(e.applyTo(now))
+        statsVersion++
+        if (writeToFile) writeTags(t, e)
+        show("Tempo encontrado: $bpm BPM")
+    }
 
     fun editTrack(track: Track, e: app.aurora.domain.TrackEdit, writeToFile: Boolean) {
         // Se suma a lo corregido antes (si no, al volver a escanear se perdía lo anterior).
@@ -444,7 +539,7 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
         player.updateTrack(e.applyTo(track))
         statsVersion++
         scope.launch {
-            val ok = writeToFile && platform.media.writeTags(track, e)
+            val ok = writeToFile && writeTags(track, e)
             show(if (writeToFile) (if (ok) "Datos guardados en la app y en el archivo" else "Guardado en la app (no se pudo escribir el archivo)") else "Datos guardados")
             loadLyrics(e.applyTo(track), force = true)
         }
@@ -452,7 +547,7 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
 
     /**
      * Aplica un resultado de MusicBrainz: título, artista, álbum, año y género (y vuelve a buscar la letra).
-     * Con [withCover], descarga además la portada del disco (Cover Art Archive) y la guarda para esta canción.
+     * Después busca su tempo. Con [withCover], descarga además la portada del disco (Cover Art Archive) y la guarda para esta canción.
      */
     fun applyMetadata(track: Track, c: app.aurora.data.MetadataCandidate, writeToFile: Boolean, withCover: Boolean) {
         fun ch(new: String?, old: String?) = new?.trim()?.takeIf { it.isNotEmpty() && it != old }
@@ -460,12 +555,17 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
             title = ch(c.title, track.title), artist = ch(c.artist, track.artist), album = ch(c.album, track.album),
             year = c.year?.takeIf { it != track.year }, genre = ch(c.genre, track.genre),
         )
-        if (!withCover || c.releaseId == null) { editTrack(track, edit, writeToFile); return }
+        if (!withCover || c.releaseId == null) {
+            editTrack(track, edit, writeToFile)
+            scope.launch { findTempo(edit.applyTo(track), writeToFile) }
+            return
+        }
         scope.launch {
             val bytes = metadata.cover(c.releaseId)
             val saved = bytes != null && platform.files.write(coverKey(track.id), bytes)
             editTrack(track, edit.copy(customCover = saved), writeToFile)
             if (saved) covers.invalidate(track.id) else show("Datos guardados (no se pudo descargar la portada)")
+            findTempo(edit.applyTo(track), writeToFile)
         }
     }
 
@@ -508,22 +608,37 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
     }
 
     /**
-     * Cierra los dos mini reproductores (audio y video) al deslizar uno: solo si está en pausa.
+     * Quita el mini reproductor (de audio o de video), solo si está en pausa. La reproducción se cierra de verdad: no
+     * reaparece al volver a la app. "Deshacer" la deja como estaba.
      * Devuelve `false` si no se pudo (empezó a sonar mientras se deslizaba): la tarjeta vuelve a su sitio.
      */
     fun dismissMiniPlayers(): Boolean {
-        val s = player.state.value
-        if (s.isPlaying) return false
-        val id = s.current?.id ?: return false
-        miniPlayerHiddenFor = id
-        pipHiddenFor = id
+        val closed = player.state.value
+        val track = closed.current ?: return false
+        if (closed.isPlaying) return false
+        val from = source
+        // Con un video no se recupera la lista: volvería a abrirse solo a pantalla completa.
+        val playlistId = playingPlaylistId.takeIf { track.mediaType == MediaType.AUDIO }
+        player.close()
+        restored = true
+        platform.store.put(KEY_RESUME, null)
+        pipClosedFor = null
+        playingPlaylistId = null
+        show("Reproductor cerrado", "Deshacer") {
+            // Si mientras tanto empezó otra cosa, no se interrumpe.
+            if (player.state.value.current == null) {
+                source = from
+                playingPlaylistId = playlistId
+                player.restore(closed.queue, closed.index, closed.positionSec)
+                saveResumePoint(player.state.value)
+            }
+        }
         return true
     }
 
-    /** Vuelve a mostrar los dos mini reproductores (al cambiar de pista o al reanudar). */
-    fun revealMiniPlayers() {
-        if (miniPlayerHiddenFor != null) miniPlayerHiddenFor = null
-        if (pipHiddenFor != null) pipHiddenFor = null
+    /** × del mini video: si suena, el sonido sigue en el mini reproductor de audio; en pausa, se cierra todo. */
+    fun closePip() {
+        if (!dismissMiniPlayers()) pipClosedFor = player.state.value.current?.id
     }
 
     /** Busca la letra de la pista actual. [force] vuelve a preguntar a LRCLIB aunque antes no estuviera. */
@@ -595,7 +710,7 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
     /** Listas del usuario primero, luego las automáticas (o las de ejemplo). */
     fun playlists(tracks: List<Track>, usingSamples: Boolean): List<Playlist> =
         userPlaylists + listOfNotNull(dailyMix?.takeIf { it.answer != app.aurora.data.MixAnswer.YES }?.playlist) +
-            if (usingSamples) SampleData.playlists else autoMixes(tracks, liked)
+            if (usingSamples) SampleData.playlists else autoMixes(tracks, liked, genres)
 
     fun tracksOf(playlist: Playlist, tracks: List<Track>): List<Track> {
         val live = if (playlist.isUser) lists.get(playlist.id) ?: playlist else playlist

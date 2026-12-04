@@ -48,6 +48,8 @@ interface PlayerController {
     fun removeFromQueue(index: Int)
     /** Quita todo lo que viene después de la pista actual. */
     fun clearUpcoming()
+    /** Cierra la reproducción: detiene el motor y vacía la cola (no queda ninguna pista cargada). */
+    fun close()
     /** Carga una cola en pausa en la posición indicada (para "Recordar dónde quedé"). */
     fun restore(queue: List<app.aurora.domain.Track>, index: Int, positionSec: Int)
     /** Opciones de reproducción de Ajustes. */

@@ -67,7 +67,7 @@ class LibraryRepository(
     private val media: MediaSource,
     private val settings: SettingsRepository,
     private val edits: EditsRepository? = null,
-    /** Donde se guardan los tempos calculados (un solo archivo "tempos"); `null` = solo en memoria. */
+    /** Donde se guardan los tempos calculados (un solo archivo); `null` = solo en memoria. */
     private val files: app.aurora.platform.BlobStore? = null,
 ) {
     private var watchJob: Job? = null
@@ -151,12 +151,13 @@ class LibraryRepository(
     private var tempoJob: Job? = null
 
     /**
-     * Tempos calculados por pista (0 = no se pudo), leídos una vez del archivo "tempos". Mapa inmutable: solo lo
+     * Tempos calculados por pista (0 = no se pudo), leídos una vez de su archivo. Mapa inmutable: solo lo
      * reemplaza el cálculo de tempo (de a tandas), así se puede leer desde cualquier hilo.
      */
     @kotlin.concurrent.Volatile private var tempoMap: Map<String, Int>? = null
 
     private fun tempos(): Map<String, Int> = tempoMap ?: run {
+        files?.delete(OLD_TEMPO_KEY)
         val text = runCatching { files?.read(TEMPO_KEY)?.decodeToString() }.getOrNull().orEmpty()
         text.lineSequence().mapNotNull { line ->
             val tab = line.lastIndexOf('\t')
@@ -225,7 +226,7 @@ class LibraryRepository(
                 val batch = HashMap(found); found.clear()
                 tempoMap = tempos() + batch
                 val good = batch.filterValues { it > 0 }
-                if (good.isNotEmpty()) _state.update { s -> s.copy(scanned = s.scanned.map { t -> good[t.id]?.let { b -> t.copy(bpm = b) } ?: t }) }
+                if (good.isNotEmpty()) _state.update { s -> s.copy(scanned = s.scanned.map { t -> good[t.id]?.takeIf { t.bpm == null }?.let { b -> t.copy(bpm = b) } ?: t }) }
             }
             try {
                 // Cada trabajador toma la siguiente canción de la lista hasta que no quede ninguna.
@@ -236,7 +237,7 @@ class LibraryRepository(
                             while (true) {
                                 val t = book.withLock { todo.getOrNull(next++) } ?: break
                                 val bpm = withContext(tempoDispatcher) {
-                                    runCatching { media.decodeForTempo(t)?.let { pcm -> app.aurora.domain.estimateBpm(pcm) } }
+                                    runCatching { media.readTempoTag(t) ?: media.decodeForTempo(t)?.let { pcm -> app.aurora.domain.estimateBpm(pcm) } }
                                         .getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; null } ?: 0
                                 }
                                 val save = book.withLock {
@@ -328,7 +329,9 @@ class LibraryRepository(
     }
 
     private companion object {
-        const val TEMPO_KEY = "tempos"
+        /** Al mejorar el cálculo cambia el nombre, para que se haga de nuevo. */
+        const val TEMPO_KEY = "tempos2"
+        const val OLD_TEMPO_KEY = "tempos"
         const val CACHE_KEY = "biblioteca"
         /** Hilos para el tempo: pocos, para no competir con la interfaz ni con la reproducción. */
         @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

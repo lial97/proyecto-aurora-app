@@ -58,7 +58,10 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.selection.selectableGroup
@@ -83,6 +86,7 @@ import app.aurora.components.Icon
 import app.aurora.components.IconButton
 import app.aurora.components.ScreenTitle
 import app.aurora.components.Switch
+import app.aurora.components.focusRing
 import app.aurora.components.formatSize
 import app.aurora.components.pressable
 import app.aurora.components.surface
@@ -379,12 +383,18 @@ private fun ValueSlider(value: Int, min: Int, max: Int, step: Int, label: String
     val c = Ui.colors
     val cur by rememberUpdatedState(value)
     val set by rememberUpdatedState(onChange)
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     fun pick(x: Float, w: Int) { set(((min + (x / w).coerceIn(0f, 1f) * (max - min)) / step).let { kotlin.math.round(it).toInt() * step }.coerceIn(min, max)) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.width(150.dp).height(22.dp)
-                .semantics { contentDescription = label; stateDescription = format(value) }
-                .focusable()
+                .focusRing(source, CircleShape)
+                .semantics {
+                    contentDescription = label; stateDescription = format(value)
+                    progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), min.toFloat()..max.toFloat(), (max - min) / step - 1)
+                    setProgress { v -> set((min + kotlin.math.round((v - min) / step).toInt() * step).coerceIn(min, max)); true }
+                }
+                .focusable(interactionSource = source)
                 .onKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                     when (e.key) {
@@ -458,6 +468,10 @@ private fun LibrarySection(state: AppState, lib: LibraryState, ctx: SettingsCtx)
         SettingRow(ctx, AuroraIcon.Sparkle, "Corregir datos", if (toFix.isEmpty()) "Todas tus canciones tienen título y artista" else "${toFix.size} con datos dudosos (\"00000.mp3\", sin artista…)",
             help = "Aurora busca el nombre correcto en MusicBrainz y actualiza título, artista, álbum, año y género. También puedes hacerlo desde el menú de cada canción.") {
             if (toFix.isNotEmpty()) Chip("Revisar", false, { state.dialog = app.aurora.AppDialog.TracksToFix })
+        }
+        SettingRow(ctx, AuroraIcon.Music, "Buscar el género de tus artistas", "Para que las mezclas junten música que combina",
+            help = "Muchas canciones solo dicen \"Latin Music\" o \"Pop\". Aurora pregunta en MusicBrainz qué género hace cada artista, una sola vez, y lo guarda. Solo se envía el nombre del artista.") {
+            Switch(p.artistGenres, "Buscar el género de tus artistas", { v -> state.prefs { it.copy(artistGenres = v) } })
         }
     }
 }
@@ -853,7 +867,9 @@ internal fun ThemePreview(theme: AppTheme, selected: Boolean, modifier: Modifier
         AppThemeProvider(theme, palette, Ui.formFactor) {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides fixed) {
                 val c = Ui.colors
-                Column(Modifier.padding(3.dp).fillMaxSize().clip(cardShape).background(c.background).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Column(Modifier.padding(3.dp).fillMaxSize().clip(cardShape).background(c.background)
+                    .then(if (theme.backdropColors.isEmpty()) Modifier else Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(theme.backdropColors)))
+                    .padding(horizontal = 12.dp, vertical = 8.dp)) {
                     // 104 dp = 6 de borde + 16 de margen + 30 portada + 6 + 22 nombre + 2 + 16 (una línea) + 6 de aire.
                     Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
                         Artwork(sample, 30.dp)

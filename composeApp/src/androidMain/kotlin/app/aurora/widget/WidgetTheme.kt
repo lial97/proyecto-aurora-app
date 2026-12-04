@@ -103,13 +103,13 @@ fun widgetStyle(s: WidgetSnapshot): WidgetStyle {
     return when (if (s.wallpaper) "AURORA" else s.theme) {
         "POSTER" -> WidgetStyle(
             key = "poster", background = c(0xFFEDEBFF), border = c(0xFF1F2BFF), borderWidth = 2.5.dp,
-            ink = c(0xFF1F2BFF), muted = c(0xB31F2BFF), accent = c(0xFF1F2BFF), play = c(0xFF1F2BFF), playInk = c(0xFFEDEBFF),
+            ink = c(0xFF1F2BFF), muted = c(0xD11F2BFF), accent = c(0xFF1F2BFF), play = c(0xFF1F2BFF), playInk = c(0xFFEDEBFF),
             track = c(0xFFD3D0FF), divider = c(0x1F1F2BFF), corner = 4.dp, coverShape = CoverShape.SQUARE, coverRadius = 0.dp,
             playShape = PlayShape.SQUARE, font = FontFamily("sans-serif-black"), case = app.aurora.theme.TitleCase.LOWER,
         )
         "PETALO" -> WidgetStyle(
-            key = "petalo", background = c(0xFFFFFFFF), ink = c(0xFF4A2B3A), muted = c(0xFF9A7383), accent = c(0xFFE0567A),
-            play = c(0xFFE0567A), playInk = c(0xFFFFFFFF), track = c(0xFFF4D9E1), divider = c(0x1F4A2B3A),
+            key = "petalo", background = c(0xFFFFFFFF), ink = c(0xFF4A2B3A), muted = c(0xFF805B6A), accent = c(0xFFBF3559),
+            play = c(0xFFBF3559), playInk = c(0xFFFFFFFF), track = c(0xFFF4D9E1), divider = c(0x1F4A2B3A),
             corner = 26.dp, coverShape = CoverShape.ARCH, coverRadius = 12.dp, font = FontFamily.Serif, italic = true,
         )
         "SEDA" -> WidgetStyle(
@@ -125,13 +125,13 @@ fun widgetStyle(s: WidgetSnapshot): WidgetStyle {
             font = condensed, case = app.aurora.theme.TitleCase.UPPER,
         )
         "ESTADIO" -> WidgetStyle(
-            key = "estadio", background = c(0xFF0D1B2E), ink = c(0xFFFFFFFF), muted = c(0xFF9DB0C8), accent = c(0xFFE63946),
-            play = c(0xFFE63946), playInk = c(0xFFFFFFFF), track = c(0xFF22395A), divider = c(0x1FFFFFFF),
+            key = "estadio", background = c(0xFF0D1B2E), ink = c(0xFFFFFFFF), muted = c(0xFF9DB0C8), accent = c(0xFFFF5C66),
+            play = c(0xFFD62F3D), playInk = c(0xFFFFFFFF), track = c(0xFF22395A), divider = c(0x1FFFFFFF),
             corner = 10.dp, coverShape = CoverShape.ROUNDED, coverRadius = 6.dp, playShape = PlayShape.PARALLELOGRAM,
             font = condensed, case = app.aurora.theme.TitleCase.UPPER,
         )
         "BRUMA" -> WidgetStyle(
-            key = "bruma", background = c(0xFFF4F6F2), ink = c(0xFF1F2A24), muted = c(0xFF6B776F), accent = c(0xFF2F7D6A),
+            key = "bruma", background = c(0xFFF4F6F2), ink = c(0xFF1F2A24), muted = c(0xFF5D6961), accent = c(0xFF296F5E),
             play = c(0xFF1F2A24), playInk = c(0xFFECEFEA), track = c(0xFFD5DBD3), divider = c(0x1F1F2A24),
             corner = 24.dp, coverShape = CoverShape.ROUNDED, coverRadius = 14.dp,
         )
@@ -161,6 +161,26 @@ fun widgetStyle(s: WidgetSnapshot): WidgetStyle {
             key = "rockola", background = c(0xFFFFF4E2), ink = c(0xFF2A1B1F), muted = c(0xFF7A5F58), accent = c(0xFFC81E35),
             play = c(0xFFC81E35), playInk = c(0xFFFFF4E2), track = c(0xFFF0DCC0), divider = c(0x1F2A1B1F),
             corner = 24.dp, coverShape = CoverShape.VINYL, coverRadius = 0.dp, font = FontFamily.Cursive,
+        )
+        "ALBA" -> WidgetStyle(
+            key = "alba", background = c(0xFFEBDDFF), ink = c(0xFF2B2748), muted = c(0xFF443F69), accent = c(0xFF263C9C),
+            play = c(0xFF2B2748), playInk = c(0xFFFFFFFF), track = c(0x292B2748), divider = c(0x1F2B2748),
+            corner = 26.dp, coverShape = CoverShape.ROUNDED, coverRadius = 18.dp, font = FontFamily("sans-serif-medium"),
+        )
+        "SERENO" -> WidgetStyle(
+            key = "sereno", background = c(0xFFD3E5FF), ink = c(0xFF26304E), muted = c(0xFF445070), accent = c(0xFF0F5560),
+            play = c(0xFF0F5560), playInk = c(0xFFFFFFFF), track = c(0x2626304E), divider = c(0x1F26304E),
+            corner = 28.dp, coverShape = CoverShape.ROUNDED, coverRadius = 24.dp,
+        )
+        "LIMA" -> WidgetStyle(
+            key = "lima", background = c(0xFF00302E), ink = c(0xFFF6FFE0), muted = c(0xFFC6E3CB), accent = c(0xFFC3F74C),
+            play = c(0xFFC3F74C), playInk = c(0xFF00302E), track = c(0x33C3F74C), divider = c(0x1FF6FFE0),
+            corner = 16.dp, coverShape = CoverShape.ROUNDED, coverRadius = 10.dp, font = FontFamily("sans-serif-black"),
+        )
+        "BOREAL" -> WidgetStyle(
+            key = "boreal", background = c(0xFF230C4D), ink = c(0xFFF0FFF4), muted = c(0xFFC9D6F2), accent = c(0xFF5AF69F),
+            play = c(0xFF5AF69F), playInk = c(0xFF230C4D), track = c(0x33D4FFDC), divider = c(0x1FF0FFF4),
+            corner = 22.dp, coverShape = CoverShape.ROUNDED, coverRadius = 16.dp, font = FontFamily("sans-serif-medium"),
         )
         // Aurora: el énfasis y el fondo salen de la portada.
         else -> WidgetStyle(

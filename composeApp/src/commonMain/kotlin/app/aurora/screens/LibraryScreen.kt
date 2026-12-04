@@ -29,10 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import app.aurora.components.CoverCard
-import app.aurora.components.VideoThumb
 import app.aurora.components.formatTime
 import app.aurora.components.surface
-import app.aurora.components.trackContextMenu
 import app.aurora.domain.LibrarySort
 import app.aurora.domain.groupFor
 import app.aurora.domain.sortedFor
@@ -91,9 +89,14 @@ fun groupDetail(g: TrackGroup, section: LibrarySection) = buildString {
     if (section == LibrarySection.Albums) append(" · ${g.tracks.first().artist}")
 }
 
-/** Categorías de la biblioteca móvil. */
-/** Categorías de la Biblioteca móvil. Las listas tienen su propia pestaña ("Listas"). */
-enum class MobileCategory(val label: String) { SONGS("Canciones"), ALBUMS("Álbumes"), ARTISTS("Artistas"), VIDEOS("Videos") }
+/** Categorías de la Biblioteca móvil. Las listas y los videos tienen su propia pestaña. */
+enum class MobileCategory(val label: String) {
+    SONGS("Canciones"), ALBUMS("Álbumes"), ARTISTS("Artistas"),
+    /** Ya no se muestra: existe para poder leer la categoría que guardó una versión anterior. */
+    VIDEOS("Videos");
+
+    companion object { val shown = listOf(SONGS, ALBUMS, ARTISTS) }
+}
 
 /**
  * Biblioteca móvil, ordenada para una mano: chips de categoría, menú "Ordenar" (7 criterios y dirección),
@@ -110,7 +113,8 @@ fun LibraryScreen(
     plays: (Track) -> Int = { 0 },
 ) {
     val c = Ui.colors
-    var category by rememberSaveable { mutableStateOf(MobileCategory.SONGS) }
+    var savedCategory by rememberSaveable { mutableStateOf(MobileCategory.SONGS) }
+    val category = if (savedCategory in MobileCategory.shown) savedCategory else MobileCategory.SONGS
     var sort by rememberSaveable { mutableStateOf(LibrarySort.TITLE) }
     var reversed by rememberSaveable { mutableStateOf(false) }
     var grid by rememberSaveable { mutableStateOf(false) }
@@ -124,7 +128,6 @@ fun LibraryScreen(
     val now = remember { kotlin.time.Clock.System.now().toEpochMilliseconds() }
 
     val allSongs = remember(lib.tracks, sort, reversed) { lib.tracks.songs().sortedFor(sort, reversed, plays) }
-    val videos = remember(lib.tracks) { lib.tracks.videos() }
     val allAlbums = remember(lib.tracks) { lib.tracks.albums() }
     val allArtists = remember(lib.tracks) { lib.tracks.artists() }
     // El buscador de Biblioteca filtra solo música, según la categoría activa. Nunca muestra videos.
@@ -140,13 +143,13 @@ fun LibraryScreen(
             songs.forEach { t -> val g = t.groupFor(sort, now); if (g != null && g != last) { add(g); last = g }; add(t) }
         }
     }
-    val groups = rows.filterIsInstance<String>()
+    val groups = remember(rows) { rows.filterIsInstance<String>() }
+    val indexed = groups.size > 3 && sort in setOf(LibrarySort.TITLE, LibrarySort.YEAR, LibrarySort.ARTIST)
     val openGroup: TrackGroup? = openName?.let { n -> (if (category == MobileCategory.ALBUMS) albums else artists).firstOrNull { it.name == n } }
     // Cada categoría recuerda su propia posición; el álbum o artista abierto, la suya.
     val songsState = rememberLazyListState()
     val albumsState = rememberLazyListState()
     val artistsState = rememberLazyListState()
-    val videosState = rememberLazyListState()
     // Posiciones propias de los resultados de búsqueda: limpiar el campo devuelve la lista donde estaba.
     val searchSongsState = rememberLazyListState()
     val searchAlbumsState = rememberLazyListState()
@@ -159,8 +162,7 @@ fun LibraryScreen(
         searching && category == MobileCategory.ARTISTS -> searchArtistsState
         category == MobileCategory.SONGS -> songsState
         category == MobileCategory.ALBUMS -> albumsState
-        category == MobileCategory.ARTISTS -> artistsState
-        else -> videosState
+        else -> artistsState
     }
     val scope = rememberCoroutineScope()
     // El índice lateral deja el grupo justo debajo de las categorías fijas.
@@ -179,15 +181,12 @@ fun LibraryScreen(
 
     val counts = mapOf(
         MobileCategory.SONGS to allSongs.size, MobileCategory.ALBUMS to allAlbums.size, MobileCategory.ARTISTS to allArtists.size,
-        MobileCategory.VIDEOS to videos.size,
     )
     val chips: @Composable (Modifier) -> Unit = { m ->
         Row(m.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 12.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MobileCategory.entries.forEach { cat ->
+            MobileCategory.shown.forEach { cat ->
                 Chip("${cat.label}  ${counts[cat]}", category == cat, {
-                    category = cat; openName = null
-                    // Los videos no se buscan con la lupa de música.
-                    if (cat == MobileCategory.VIDEOS) { searchOpen = false; searchQuery = "" }
+                    savedCategory = cat; openName = null
                 })
             }
         }
@@ -221,8 +220,6 @@ fun LibraryScreen(
                         {
                             if (searchOpen) { searchOpen = false; searchQuery = "" }
                             else {
-                                // La lupa busca solo música: si estamos en Videos, pasa a Canciones.
-                                if (category == MobileCategory.VIDEOS) category = MobileCategory.SONGS
                                 openName = null
                                 searchOpen = true
                             }
@@ -240,25 +237,27 @@ fun LibraryScreen(
             if (shownGroup == null) item(key = "categorias") { chips(Modifier) }
             if (shownGroup == null) item(key = "herramientas") {
                 if (shown == MobileCategory.SONGS) {
-                    Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box {
+                    // Todo en una fila: ordenar (con su dirección), cuadrícula, aleatorio y reproducir.
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
                             Row(
-                                Modifier.pressable("Ordenar por ${sort.label}", .97f) { menuOpen = true }.surface(Ui.shapes.chip)
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                Modifier.pressable("Ordenar por ${sort.label}, ${if (reversed) sort.descLabel else sort.ascLabel}", .97f) { menuOpen = true }
+                                    .surface(Ui.shapes.chip).padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(AuroraIcon.Sort, c.mute, size = 16.dp)
-                                BasicText("Ordenar: ", style = Ui.type.label.copy(color = c.mute), modifier = Modifier.padding(start = 6.dp))
-                                BasicText(sort.label, style = Ui.type.label.copy(fontWeight = FontWeight.Bold))
-                                Icon(AuroraIcon.Down, c.mute, size = 14.dp, modifier = Modifier.padding(start = 4.dp))
+                                BasicText(
+                                    sort.label, style = Ui.type.label.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false).padding(horizontal = 6.dp),
+                                )
+                                Icon(if (reversed) AuroraIcon.ArrowUp else AuroraIcon.ArrowDown, c.mute, size = 14.dp)
                             }
                             if (menuOpen) SortMenu(sort, reversed, { sort = it }, { reversed = it }, { menuOpen = false })
                         }
-                        IconButton(if (reversed) AuroraIcon.ArrowUp else AuroraIcon.ArrowDown, "Cambiar dirección: ${if (reversed) sort.ascLabel else sort.descLabel}", { reversed = !reversed })
-                        Spacer(Modifier.weight(1f))
-                        IconButton(if (grid) AuroraIcon.Queue else AuroraIcon.Panel, if (grid) "Ver como lista" else "Ver como cuadrícula", { grid = !grid })
+                        IconButton(if (grid) AuroraIcon.Queue else AuroraIcon.Panel, if (grid) "Ver como lista" else "Ver como cuadrícula", { grid = !grid }, size = 44.dp)
+                        IconButton(AuroraIcon.Shuffle, "Reproducir en aleatorio", { if (songs.isNotEmpty()) onPlay(songs.shuffled(), 0) }, size = 44.dp)
+                        app.aurora.components.PlayButton(false, 44.dp, { if (songs.isNotEmpty()) onPlay(songs, 0) }, Modifier.padding(start = 4.dp))
                     }
-                    PlayAllRow({ onPlay(songs, 0) }, { onPlay(songs.shuffled(), 0) })
                 }
             }
             if (searching && shownGroup == null) {
@@ -299,7 +298,7 @@ fun LibraryScreen(
                         SongRow(
                             t, { onPlay(songs, songs.indexOf(t)) }, isCurrent = playback.current?.id == t.id, playing = playback.isPlaying,
                             subtitle = t.artist, trailing = metaFor(t, sort, plays), onMore = { onMore(t) },
-                            modifier = Modifier.padding(end = if (groups.size > 3) 18.dp else 0.dp),
+                            modifier = Modifier.padding(end = if (indexed) app.aurora.components.FastIndexWidth - 6.dp else 0.dp),
                         )
                     }
                 }
@@ -313,21 +312,8 @@ fun LibraryScreen(
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
-                shown == MobileCategory.ARTISTS -> items(artists, key = { it.name }) { a ->
+                else -> items(artists, key = { it.name }) { a ->
                     GroupRow(a.name, "${a.tracks.size} ${if (a.tracks.size == 1) "canción" else "canciones"}", a.tracks.first(), round = true) { openName = a.name }
-                }
-                else -> items(videos, key = { it.id }) { v ->
-                    Row(
-                        Modifier.fillMaxWidth().trackContextMenu(v).pressable(v.title, .98f, hoverBg = true) { onPlay(videos, videos.indexOf(v)) }.padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(Modifier.width(132.dp)) { VideoThumb(v) }
-                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                            BasicText(v.title, style = Ui.type.rowTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            BasicText(v.artist, style = Ui.type.rowSubtitle, maxLines = 1)
-                        }
-                        IconButton(AuroraIcon.More, "Opciones de ${v.title}", { onMore(v) }, tint = c.mute, size = 32.dp, iconSize = 18.dp)
-                    }
                 }
             }
         }
@@ -335,25 +321,27 @@ fun LibraryScreen(
         // Al bajar, las categorías quedan fijas arriba (fuera de la lista: tocarlas no la mueve).
         val pinned by remember(listState) { androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex >= 2 } }
         if (openGroup == null && pinned) {
-            Box(Modifier.fillMaxWidth().background(c.background).statusBarsPadding().padding(horizontal = app.aurora.theme.AuroraDimens.ScreenPadding)) { chips(Modifier) }
-        }
-        // Índice lateral: salta al grupo (A, B, C… o años).
-        if (openGroup == null && category == MobileCategory.SONGS && !grid && groups.size > 3 && sort in setOf(LibrarySort.TITLE, LibrarySort.YEAR, LibrarySort.ARTIST)) {
-            Column(
-                Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, top = 120.dp, bottom = bottomPadding).statusBarsPadding(),
-                verticalArrangement = Arrangement.spacedBy(1.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                groups.forEach { gname ->
-                    val short = when (sort) { LibrarySort.YEAR -> "'" + gname.takeLast(2); else -> gname.take(1) }
-                    BasicText(
-                        short, style = Ui.type.caption.copy(fontSize = 10.5.sp, color = c.accent, fontWeight = FontWeight.Bold),
-                        modifier = Modifier.pressable("Ir a $gname", .9f) {
-                            val idx = rows.indexOf(gname)
-                            if (idx >= 0) scope.launch { listState.animateScrollToItem(idx + HEADER_ITEMS, -chipsPx) }
-                        }.padding(horizontal = 4.dp, vertical = 1.dp),
-                    )
-                }
+            // El color de arriba del fondo del tema, para que no se vea como una franja aparte.
+            val top = Ui.theme.backdropColors.takeIf { Ui.prefs.backgroundLights && it.isNotEmpty() }
+            val fill = when {
+                top == null -> Modifier.background(c.background)
+                Ui.theme.backdrop == app.aurora.theme.BackdropStyle.LIGHT_CURVE -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(top.take(2)))
+                else -> Modifier.background(top.first())
             }
+            Box(Modifier.fillMaxWidth().then(fill).statusBarsPadding().padding(horizontal = app.aurora.theme.AuroraDimens.ScreenPadding)) { chips(Modifier) }
+        }
+        // Índice lateral: tocar o deslizar el dedo salta al grupo (A, B, C… o años).
+        if (openGroup == null && category == MobileCategory.SONGS && !grid && indexed) {
+            var jump by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+            app.aurora.components.FastIndex(
+                groups, { g -> if (sort == LibrarySort.YEAR) "'" + g.takeLast(2) else g.take(1) },
+                onGroup = { g ->
+                    val idx = rows.indexOf(g)
+                    jump?.cancel()
+                    if (idx >= 0) jump = scope.launch { listState.scrollToItem(idx + HEADER_ITEMS, -chipsPx) }
+                },
+                Modifier.align(Alignment.CenterEnd).statusBarsPadding().padding(top = 120.dp, bottom = bottomPadding),
+            )
         }
     }
 }

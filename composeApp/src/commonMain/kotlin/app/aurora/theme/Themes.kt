@@ -41,7 +41,7 @@ object Themes {
         description = "Gráfico y directo",
         colors = ThemeColors(
             background = posterBg, surface = Color.Transparent, surfaceBorder = posterBlue,
-            ink = posterBlue, mute = posterBlue.copy(alpha = .68f), accent = posterBlue, onAccent = posterBg,
+            ink = posterBlue, mute = posterBlue.copy(alpha = .82f), accent = posterBlue, onAccent = posterBg,
             playBg = posterBlue, playInk = posterBg, track = Color(0xFFD3D0FF), fill = listOf(posterBlue, posterBlue),
             chipOn = posterBlue, chipOnInk = posterBg, lyricOn = posterBlue,
             sideBg = posterBg, barBg = posterBg, raised = posterBg, isDark = false,
@@ -56,13 +56,13 @@ object Themes {
         heroSizes = HeroSizes(player = 200f),
     )
 
-    private val petaloPink = Color(0xFFE0567A)
+    private val petaloPink = Color(0xFFBF3559)
     val petalo = AppTheme(
         id = ThemeId.PETALO, displayName = "Pétalo",
         description = "Suave, rosas y lilas",
         colors = ThemeColors(
             background = Color(0xFFFBEEF1), surface = White, surfaceBorder = Color(0xFFF4D9E1),
-            ink = Color(0xFF4A2B3A), mute = Color(0xFF9A7383), accent = petaloPink, onAccent = White,
+            ink = Color(0xFF4A2B3A), mute = Color(0xFF805B6A), accent = petaloPink, onAccent = White,
             playBg = petaloPink, playInk = White, track = Color(0xFFF4D9E1), fill = listOf(Color(0xFFB9A3E3), petaloPink),
             chipOn = petaloPink, chipOnInk = White, lyricOn = petaloPink,
             sideBg = White.copy(alpha = .55f), barBg = White, raised = White, isDark = false,
@@ -120,14 +120,14 @@ object Themes {
         headingDecoration = HeadingDecoration.SQUARE_BEFORE,
     )
 
-    private val red = Color(0xFFE63946)
+    private val red = Color(0xFFD62F3D)
     private val yellow = Color(0xFFFFD23F)
     val estadio = AppTheme(
         id = ThemeId.ESTADIO, displayName = "Estadio",
         description = "Deportivo, letras grandes",
         colors = ThemeColors(
             background = Color(0xFF0D1B2E), surface = Color(0xFF14263F), surfaceBorder = Color(0xFF22395A),
-            ink = White, mute = Color(0xFF9DB0C8), accent = red, onAccent = White,
+            ink = White, mute = Color(0xFF9DB0C8), accent = Color(0xFFFF5C66), onAccent = Color(0xFF0D1B2E),
             playBg = red, playInk = White, track = Color(0xFF22395A), fill = listOf(yellow, red),
             chipOn = yellow, chipOnInk = Color(0xFF0D1B2E), lyricOn = yellow,
             sideBg = Color(0xFF0A1626), barBg = Color(0xFF102239), raised = Color(0xFF14263F), isDark = true,
@@ -148,9 +148,9 @@ object Themes {
         description = "Tranquilo y legible",
         colors = ThemeColors(
             background = Color(0xFFECEFEA), surface = White, surfaceBorder = Color(0xFFDCE1DA),
-            ink = Color(0xFF1F2A24), mute = Color(0xFF6B776F), accent = Color(0xFF2F7D6A), onAccent = White,
+            ink = Color(0xFF1F2A24), mute = Color(0xFF5D6961), accent = Color(0xFF296F5E), onAccent = White,
             playBg = Color(0xFF1F2A24), playInk = Color(0xFFECEFEA), track = Color(0xFFD5DBD3),
-            fill = listOf(Color(0xFF2F7D6A), Color(0xFF2F7D6A)),
+            fill = listOf(Color(0xFF296F5E), Color(0xFF296F5E)),
             chipOn = Color(0xFF1F2A24), chipOnInk = Color(0xFFECEFEA), lyricOn = Color(0xFF1F2A24),
             sideBg = Color(0xFFE4E8E1), barBg = White, raised = White, isDark = false,
         ),
@@ -279,7 +279,101 @@ object Themes {
         heroSizes = HeroSizes(player = 262f, nowPlaying = 262f, panel = 236f), accentHeadings = true,
     )
 
-    val all: List<AppTheme> = listOf(aurora, poster, petalo, seda, carbono, estadio, bruma, casete, acuarela, bosque, grafito, rockola)
+    private val dawnInk = Color(0xFF2B2748)
+    private val dawnBlue = Color(0xFF263C9C)
+    val alba = AppTheme(
+        id = ThemeId.ALBA, displayName = "Alba",
+        description = "Durazno, lila y azul",
+        colors = ThemeColors(
+            background = Color(0xFFF8F3FF), surface = White.copy(alpha = .55f), surfaceBorder = dawnInk.copy(alpha = .13f),
+            ink = dawnInk, mute = Color(0xFF443F69), accent = dawnBlue, onAccent = White,
+            playBg = dawnInk, playInk = White, track = dawnInk.copy(alpha = .16f),
+            fill = listOf(Color(0xFFE56A9B), Color(0xFF8E6BE0), Color(0xFF3F6FE0)),
+            chipOn = dawnInk, chipOnInk = White, lyricOn = dawnBlue,
+            sideBg = White.copy(alpha = .38f), barBg = Color(0xFFF8F3FF), raised = Color(0xFFFBF8FF), isDark = false,
+        ),
+        shapes = ThemeShapes(RoundedCornerShape(20.dp), RoundedCornerShape(30.dp), RoundedCornerShape(12.dp), CircleShape, Pill, 0.dp),
+        fonts = ThemeFonts(FontKey.FIGTREE, FontKey.FIGTREE, displayWeight = 600, headingWeight = 600),
+        scale = TypeScale(h1 = 33f, h1Desktop = 46f, h2 = 19f, h2Desktop = 21f, playerTitle = 27f, panelTitle = 23f,
+            nowPlayingTitle = 38f, lyric = 24f, lyricDesktop = 34f, h1LetterSpacing = -.03f),
+        titleCase = TitleCase.NORMAL, upperLabels = false, accentArtist = false,
+        hero = HeroStyle.SOFT_SHADOW, backdrop = BackdropStyle.LIGHT_CURVE, playerPanel = PlayerPanel.PLAIN,
+        showTechBadges = false, centeredPlayerText = false, leftAlignedHero = false, dynamicColor = false, progressHeight = 5f,
+        backdropColors = listOf(Color(0xFFFFE6D9), Color(0xFFFFC3DD), Color(0xFFE7D6FF), Color(0xFF8EB7FF), Color(0xFFC6CFFF)),
+    )
+
+    private val mistInk = Color(0xFF26304E)
+    private val mistTeal = Color(0xFF0F5560)
+    val sereno = AppTheme(
+        id = ThemeId.SERENO, displayName = "Sereno",
+        description = "Cielo, lila y menta",
+        colors = ThemeColors(
+            background = Color(0xFFF3F7FD), surface = White.copy(alpha = .5f), surfaceBorder = mistInk.copy(alpha = .13f),
+            ink = mistInk, mute = Color(0xFF445070), accent = mistTeal, onAccent = White,
+            playBg = mistTeal, playInk = White, track = mistInk.copy(alpha = .15f),
+            fill = listOf(Color(0xFF7C8FE8), Color(0xFF2E8C93)),
+            chipOn = mistTeal, chipOnInk = White, lyricOn = mistTeal,
+            sideBg = White.copy(alpha = .38f), barBg = Color(0xFFF3F7FD), raised = Color(0xFFF8FBFF), isDark = false,
+        ),
+        shapes = ThemeShapes(RoundedCornerShape(26.dp), RoundedCornerShape(44.dp), RoundedCornerShape(16.dp), RoundedCornerShape(38), Pill, 0.dp),
+        fonts = ThemeFonts(FontKey.QUICKSAND, FontKey.NUNITO, displayWeight = 700, headingWeight = 700),
+        scale = TypeScale(h1 = 31f, h1Desktop = 43f, h2 = 19f, h2Desktop = 21f, playerTitle = 26f, panelTitle = 22f,
+            nowPlayingTitle = 36f, lyric = 24f, lyricDesktop = 34f),
+        titleCase = TitleCase.NORMAL, upperLabels = false, accentArtist = false,
+        hero = HeroStyle.SOFT_SHADOW, backdrop = BackdropStyle.LIGHT_CURVE, playerPanel = PlayerPanel.PLAIN,
+        showTechBadges = false, centeredPlayerText = true, leftAlignedHero = false, dynamicColor = false, progressHeight = 6f,
+        backdropColors = listOf(Color(0xFFE6E9F0), Color(0xFFA6CBFF), Color(0xFFD8C5FF), Color(0xFFB9D8FF), Color(0xFFD8F8E7)),
+    )
+
+    private val pine = Color(0xFF00302E)
+    private val lime = Color(0xFFC3F74C)
+    val lima = AppTheme(
+        id = ThemeId.LIMA, displayName = "Lima",
+        description = "Verde profundo y lima",
+        colors = ThemeColors(
+            background = pine, surface = Color(0xFF001F1D).copy(alpha = .42f), surfaceBorder = lime.copy(alpha = .22f),
+            ink = Color(0xFFF6FFE0), mute = Color(0xFFC6E3CB), accent = lime, onAccent = pine,
+            playBg = lime, playInk = pine, track = lime.copy(alpha = .2f), fill = listOf(Color(0xFF078968), Color(0xFF58D74D), lime),
+            chipOn = lime, chipOnInk = pine, lyricOn = lime,
+            sideBg = Color(0xFF001F1D).copy(alpha = .4f), barBg = pine, raised = Color(0xFF053D38), isDark = true,
+        ),
+        shapes = ThemeShapes(RoundedCornerShape(12.dp), RoundedCornerShape(14.dp), RoundedCornerShape(8.dp), RoundedCornerShape(18.dp),
+            RoundedCornerShape(10.dp), 0.dp),
+        fonts = ThemeFonts(FontKey.ARCHIVO, FontKey.INTER, displayWeight = 800, headingWeight = 800),
+        scale = TypeScale(h1 = 33f, h1Desktop = 46f, h2 = 18f, h2Desktop = 20f, playerTitle = 27f, panelTitle = 23f,
+            nowPlayingTitle = 38f, lyric = 25f, lyricDesktop = 35f, h1LetterSpacing = -.035f),
+        titleCase = TitleCase.NORMAL, upperLabels = false, accentArtist = false,
+        hero = HeroStyle.DEEP_SHADOW, backdrop = BackdropStyle.VERTICAL_GRADIENT, playerPanel = PlayerPanel.PLAIN,
+        showTechBadges = false, centeredPlayerText = false, leftAlignedHero = false, dynamicColor = false, progressHeight = 6f,
+        backdropColors = listOf(Color(0xFF1F6B3A), Color(0xFF06594A), Color(0xFF00403B), pine),
+    )
+
+    private val night = Color(0xFF230C4D)
+    private val polar = Color(0xFF5AF69F)
+    val boreal = AppTheme(
+        id = ThemeId.BOREAL, displayName = "Boreal",
+        description = "Violeta y luces del norte",
+        colors = ThemeColors(
+            background = night, surface = Color(0xFF14062F).copy(alpha = .4f), surfaceBorder = Color(0xFFD4FFDC).copy(alpha = .2f),
+            ink = Color(0xFFF0FFF4), mute = Color(0xFFC9D6F2), accent = polar, onAccent = night,
+            playBg = polar, playInk = night, track = Color(0xFFD4FFDC).copy(alpha = .2f),
+            fill = listOf(Color(0xFF2757B6), Color(0xFF03BDB6), polar),
+            chipOn = Color(0xFFD4FFDC), chipOnInk = night, lyricOn = polar,
+            sideBg = Color(0xFF14062F).copy(alpha = .4f), barBg = night, raised = Color(0xFF32196A), isDark = true,
+        ),
+        shapes = ThemeShapes(RoundedCornerShape(18.dp), RoundedCornerShape(22.dp), RoundedCornerShape(11.dp), CircleShape, Pill, 0.dp),
+        fonts = ThemeFonts(FontKey.JOST, FontKey.JOST, displayWeight = 600, headingWeight = 600),
+        scale = TypeScale(h1 = 34f, h1Desktop = 48f, h2 = 20f, h2Desktop = 22f, playerTitle = 28f, panelTitle = 24f,
+            nowPlayingTitle = 40f, lyric = 25f, lyricDesktop = 36f, h1LetterSpacing = -.015f),
+        titleCase = TitleCase.NORMAL, upperLabels = false, accentArtist = false,
+        hero = HeroStyle.DEEP_SHADOW, backdrop = BackdropStyle.VERTICAL_GRADIENT, playerPanel = PlayerPanel.PLAIN,
+        showTechBadges = false, centeredPlayerText = false, leftAlignedHero = false, dynamicColor = false, progressHeight = 5f,
+        backdropColors = listOf(Color(0xFF0A6468), Color(0xFF1B4A8C), Color(0xFF2A2672), night),
+    )
+
+    val all: List<AppTheme> = listOf(
+        aurora, poster, petalo, seda, carbono, estadio, bruma, casete, acuarela, bosque, grafito, rockola, alba, sereno, lima, boreal,
+    )
 
     fun byId(id: ThemeId): AppTheme = all.first { it.id == id }
 
