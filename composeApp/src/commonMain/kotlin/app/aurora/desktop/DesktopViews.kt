@@ -167,7 +167,11 @@ fun <T> GridRows(items: List<T>, cols: Int, gap: Dp = Gap, cell: @Composable (T,
 @Composable
 fun DesktopHome(state: AppState, lib: LibraryState, playlists: List<Playlist>, playback: PlaybackState, nav: DesktopNav) {
     val songs = remember(lib.tracks) { lib.tracks.songs() }
-    val recent = remember(songs) { songs.sortedBy(SortOrder.DATE_ADDED) }
+    val added = remember(songs) { songs.sortedBy(SortOrder.DATE_ADDED) }
+    // Lo último que sonó de verdad (se calcula al entrar en Inicio: las tarjetas no saltan de sitio al tocarlas).
+    val heard = remember(songs) {
+        songs.mapNotNull { t -> state.stats.get(t.id).lastMs?.let { t to it } }.sortedByDescending { it.second }.map { it.first }
+    }
     var chip by remember { mutableStateOf(0) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = desktopPadding()) {
         item {
@@ -182,9 +186,11 @@ fun DesktopHome(state: AppState, lib: LibraryState, playlists: List<Playlist>, p
             }
             LibraryBanner(lib, { nav.go(DView.Settings) }, Modifier.fillMaxWidth(.7f))
             app.aurora.components.DailyMixCard(state, { nav.go(DView.PlaylistView(it)) }, Modifier.padding(top = 18.dp).fillMaxWidth(.7f))
-            SectionTitle("Sigue escuchando", trailing = "Ver todo")
-            GridRows(recent.take(5), 5) { t, w ->
-                CoverCard(t, t.title, t.artist, { state.play(recent, recent.indexOf(t), "Inicio") }, size = w, menuTrack = t)
+            if (heard.isNotEmpty()) {
+                SectionTitle("Sigue escuchando")
+                GridRows(heard.take(5), 5) { t, w ->
+                    CoverCard(t, t.title, t.artist, { state.play(heard, heard.indexOf(t), "Inicio") }, size = w, menuTrack = t)
+                }
             }
         }
         if (playlists.isNotEmpty()) item {
@@ -195,9 +201,9 @@ fun DesktopHome(state: AppState, lib: LibraryState, playlists: List<Playlist>, p
                     BasicText(p.name, style = Ui.type.rowTitle.copy(fontWeight = FontWeight.Bold), maxLines = 2, modifier = Modifier.padding(start = 10.dp))
                 }
             }
-            SectionTitle("Escuchado hace poco")
         }
-        trackTable(recent.take(6), listOf(Col.ALBUM, Col.DURATION), playback, { state.dialog = AppDialog.TrackMenu(it) }) { i -> state.play(recent, i, "Inicio") }
+        if (added.isNotEmpty()) item { SectionTitle("Añadidas hace poco") }
+        trackTable(added.take(6), listOf(Col.ALBUM, Col.DURATION), playback, { state.dialog = AppDialog.TrackMenu(it) }) { i -> state.play(added, i, "Inicio") }
     }
 }
 

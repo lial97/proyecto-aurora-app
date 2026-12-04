@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aurora: reproductor de música y video gratis para Android, Linux y Windows</title>
-<meta name="description" content="Aurora reproduce las canciones y los videos que ya tienes en tu teléfono o tu PC, con letra sincronizada, 12 temas y widgets. Gratis y de código abierto.">
+<meta name="description" content="Aurora reproduce las canciones y los videos que ya tienes en tu teléfono o tu PC, con letra sincronizada, 16 temas y widgets. Gratis y de código abierto.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Aurora: reproductor de música y video gratis">
-<meta property="og:description" content="Tu música y tus videos guardados, con letra sincronizada, 12 temas y widgets. Para Android, Linux y Windows.">
+<meta property="og:description" content="Tu música y tus videos guardados, con letra sincronizada, 16 temas y widgets. Para Android, Linux y Windows.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -19,8 +19,8 @@
 <meta name="page-type" content="software">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=DM+Mono:wght@400;500&family=Figtree:wght@800&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@900&family=Fraunces:ital,wght@1,600&family=Cormorant:ital,wght@1,600&family=Chakra+Petch:wght@600&family=Bebas+Neue&family=Manrope:wght@800&family=Shrikhand&family=DM+Serif+Display&family=Zilla+Slab:wght@700&family=Lobster&text=%20AEILNPaeilnp%C3%93%C3%B3&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=DM+Mono:wght@400;500&family=Figtree:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@900&family=Fraunces:ital,wght@1,600&family=Cormorant:ital,wght@1,600&family=Chakra+Petch:wght@600&family=Bebas+Neue&family=Manrope:wght@800&family=Shrikhand&family=DM+Serif+Display&family=Zilla+Slab:wght@700&family=Lobster&family=Quicksand:wght@700&family=Jost:wght@600&text=%20AEILNPaeilnp%C3%93%C3%B3&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/system.css">
 <link rel="stylesheet" href="assets/ui/cards.css">
@@ -208,7 +208,7 @@
   .eq__chip:hover { background: rgb(255 255 255 / .16); } .eq__chip:active { transform: scale(.96); }
   .eq__chip.is-on { background: #fff; color: #1a1018; border-color: #fff; }
 
-  /* temas: la captura de los 12 temas */
+  /* temas: la captura de los 16 temas */
   .facts { list-style: none; padding: 0; margin: var(--s-5) 0 0; display: grid; gap: var(--s-3); }
   .facts--row { margin-top: var(--s-7); }
   .facts li { padding-top: var(--s-3); border-top: 1px solid var(--line); }
@@ -443,9 +443,9 @@
   <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text">
       <div class="hero__c">
-        <a class="pill" href="#novedades"><span>Versión 0.4.0</span><span class="muted">Android, Linux y Windows</span></a>
+        <a class="pill" href="#novedades"><span>Versión 0.5.2</span><span class="muted">Android, Linux y Windows</span></a>
         <h1 id="hero-h"><img class="h1-icon" src="img/marca/aurora-icono-app.svg" alt="" width="64" height="64"> Reproductor de música y video gratis</h1>
-        <p class="hero__lead">Aurora reproduce las canciones y los videos que guardas en tu teléfono o tu PC, con letra sincronizada, 12 temas y widgets. De código abierto y sin anuncios.</p>
+        <p class="hero__lead">Aurora reproduce las canciones y los videos que guardas en tu teléfono o tu PC, con letra sincronizada, 16 temas y widgets. De código abierto y sin anuncios.</p>
         <div class="btn-row"><a class="btn btn--primary" href="#descargas">Descargar Aurora</a><a class="btn btn--secondary" href="https://github.com/lial97/proyecto-aurora-app">Ver el código</a></div>
       </div>
       <div class="hero__window" role="img" aria-label="Aurora en el PC: el menú y tus listas a la izquierda, Inicio con tu mezcla del día y lo que sigues escuchando, y a la derecha la canción Neón en la piel sonando con su letra">
@@ -666,7 +666,7 @@
     <div class="wrap">
       <div class="grid">
         <div class="span-7">
-          <h2 id="temas-h">12 temas con forma propia</h2>
+          <h2 id="temas-h">16 temas con forma propia</h2>
           <p class="t-lead">Cada tema cambia los colores, las fuentes y la forma de las portadas y los botones. Toca uno para verlo.</p>
           <div class="temas" role="group" aria-label="Temas de Aurora">
           <button class="tema is-on" type="button" aria-pressed="true" data-tema="aurora" data-bg="#120E2B" data-sf="rgba(255,255,255,.10)" data-bd="rgba(255,255,255,.18)" data-ink="#F2EEFF" data-mu="rgba(242,238,255,.62)" data-ac="#FF5FA2" data-pb="#F2EEFF" data-pi="#120E2B" data-tr="rgba(255,255,255,.2)" data-fl="#FF5FA2,#FF5FA2" data-ff="'Syne'" data-fw="800" data-fs="normal" data-art="26px" data-play="50%" data-case="none" data-glow="1"><span class="tema__sw" aria-hidden="true"><i style="background:#120E2B"></i><i style="background:#120E2B"></i><i style="background:#FF5FA2"></i><i style="background:#F2EEFF"></i><i style="background:#F2EEFF"></i></span><span class="tema__t"><b>Aurora</b><small>Cambia con cada canción</small></span></button>
@@ -681,6 +681,10 @@
           <button class="tema" type="button" aria-pressed="false" data-tema="bosque" data-bg="#122019" data-sf="#1A2C23" data-bd="#2A4236" data-ink="#E7EFE6" data-mu="#9DB5A6" data-ac="#E09452" data-pb="#E09452" data-pi="#122019" data-tr="#2A4236" data-fl="#6E9B6A,#E09452" data-ff="'Zilla Slab'" data-fw="700" data-fs="normal" data-art="10px" data-play="16px" data-case="none"><span class="tema__sw" aria-hidden="true"><i style="background:#122019"></i><i style="background:#1A2C23"></i><i style="background:#E09452"></i><i style="background:#E09452"></i><i style="background:#E7EFE6"></i></span><span class="tema__t"><b>Bosque</b><small>Verde profundo y cobre</small></span></button>
           <button class="tema" type="button" aria-pressed="false" data-tema="grafito" data-bg="#141517" data-sf="#1E2023" data-bd="#2B2E33" data-ink="#F1F2F4" data-mu="#A0A4AC" data-ac="#8AB4FF" data-pb="#F1F2F4" data-pi="#141517" data-tr="#2E3136" data-fl="#8AB4FF,#8AB4FF" data-ff="'Figtree'" data-fw="800" data-fs="normal" data-art="18px" data-play="50%" data-case="none"><span class="tema__sw" aria-hidden="true"><i style="background:#141517"></i><i style="background:#1E2023"></i><i style="background:#8AB4FF"></i><i style="background:#F1F2F4"></i><i style="background:#F1F2F4"></i></span><span class="tema__t"><b>Grafito</b><small>Oscuro neutro y nítido</small></span></button>
           <button class="tema" type="button" aria-pressed="false" data-tema="rockola" data-bg="#FFF4E2" data-sf="#FFFFFF" data-bd="#F0DCC0" data-ink="#2A1B1F" data-mu="#7A5F58" data-ac="#C81E35" data-pb="#C81E35" data-pi="#FFF4E2" data-tr="#F0DCC0" data-fl="#5DB8A4,#C81E35" data-ff="'Lobster'" data-fw="400" data-fs="normal" data-art="50%" data-play="99px" data-case="none" data-vinyl="1"><span class="tema__sw" aria-hidden="true"><i style="background:#FFF4E2"></i><i style="background:#FFFFFF"></i><i style="background:#C81E35"></i><i style="background:#C81E35"></i><i style="background:#2A1B1F"></i></span><span class="tema__t"><b>Rockola</b><small>Cereza, menta y vinilo</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="alba" data-bg="linear-gradient(160deg, #FFE6D9, #FFC3DD 25%, #E7D6FF 50%, #8EB7FF 75%, #C6CFFF)" data-sf="rgba(255,255,255,.55)" data-bd="rgba(43,39,72,.13)" data-ink="#2B2748" data-mu="#443F69" data-ac="#263C9C" data-pb="#2B2748" data-pi="#FFFFFF" data-tr="rgba(43,39,72,.16)" data-fl="#E56A9B,#3F6FE0" data-ff="'Figtree'" data-fw="600" data-fs="normal" data-art="30px" data-play="50%" data-case="none"><span class="tema__sw" aria-hidden="true"><i style="background:#FFE3E8"></i><i style="background:#E7D6FF"></i><i style="background:#C6CFFF"></i><i style="background:#8EB7FF"></i><i style="background:#2B2748"></i></span><span class="tema__t"><b>Alba</b><small>Durazno, lila y azul</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="sereno" data-bg="linear-gradient(160deg, #E6E9F0, #A6CBFF 25%, #D8C5FF 50%, #B9D8FF 75%, #D8F8E7)" data-sf="rgba(255,255,255,.5)" data-bd="rgba(38,48,78,.13)" data-ink="#26304E" data-mu="#445070" data-ac="#0F5560" data-pb="#0F5560" data-pi="#FFFFFF" data-tr="rgba(38,48,78,.15)" data-fl="#7C8FE8,#2E8C93" data-ff="'Quicksand'" data-fw="700" data-fs="normal" data-art="44px" data-play="38%" data-case="none"><span class="tema__sw" aria-hidden="true"><i style="background:#B9D8FF"></i><i style="background:#D8C5FF"></i><i style="background:#D8F8E7"></i><i style="background:#E6E9F0"></i><i style="background:#0F5560"></i></span><span class="tema__t"><b>Sereno</b><small>Cielo, lila y menta</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="lima" data-bg="linear-gradient(#1F6B3A, #06594A 33%, #00403B 66%, #00302E)" data-sf="rgba(0,31,29,.42)" data-bd="rgba(195,247,76,.22)" data-ink="#F6FFE0" data-mu="#C6E3CB" data-ac="#C3F74C" data-pb="#C3F74C" data-pi="#00302E" data-tr="rgba(195,247,76,.2)" data-fl="#078968,#C3F74C" data-ff="'Archivo'" data-fw="900" data-fs="normal" data-art="14px" data-play="18px" data-case="none"><span class="tema__sw" aria-hidden="true"><i style="background:#C3F74C"></i><i style="background:#58D74D"></i><i style="background:#078968"></i><i style="background:#00403B"></i><i style="background:#00302E"></i></span><span class="tema__t"><b>Lima</b><small>Verde profundo y lima</small></span></button>
+          <button class="tema" type="button" aria-pressed="false" data-tema="boreal" data-bg="linear-gradient(#0A6468, #1B4A8C 33%, #2A2672 66%, #230C4D)" data-sf="rgba(20,6,47,.4)" data-bd="rgba(212,255,220,.2)" data-ink="#F0FFF4" data-mu="#C9D6F2" data-ac="#5AF69F" data-pb="#5AF69F" data-pi="#230C4D" data-tr="rgba(212,255,220,.2)" data-fl="#2757B6,#5AF69F" data-ff="'Jost'" data-fw="600" data-fs="normal" data-art="22px" data-play="50%" data-case="none"><span class="tema__sw" aria-hidden="true"><i style="background:#5AF69F"></i><i style="background:#03BDB6"></i><i style="background:#2757B6"></i><i style="background:#2A2672"></i><i style="background:#230C4D"></i></span><span class="tema__t"><b>Boreal</b><small>Violeta y luces del norte</small></span></button>
           </div>
         </div>
         <div class="span-4 start-9 phone-col">
@@ -754,7 +758,7 @@
       <ol class="grid rail">
         <li class="span-3"><div class="rail__dot" aria-hidden="true"></div><p class="t-label muted">0.3 · octubre de 2026</p><p class="t-card">12 temas y widgets</p><p>Cuatro temas nuevos y tres widgets de Android.</p></li>
         <li class="span-3"><div class="rail__dot" aria-hidden="true"></div><p class="t-label muted">0.4 · noviembre de 2026</p><p class="t-card">Biblioteca al instante</p><p>Abre en 0,1 s y el video sigue en una ventanita.</p></li>
-        <li class="span-3 is-next"><div class="rail__dot" aria-hidden="true"></div><p class="t-label muted">0.5 · la próxima</p><p class="t-card">Actualizaciones automáticas</p><p>Avisa o se instala sola, como elijas en Ajustes.</p></li>
+        <li class="span-3 is-next"><div class="rail__dot" aria-hidden="true"></div><p class="t-label muted">0.5 · diciembre de 2026</p><p class="t-card">Actualizaciones automáticas</p><p>Avisa o se instala sola, como elijas en Ajustes.</p></li>
         <li class="span-3"><div class="rail__dot" aria-hidden="true"></div><p class="t-label muted">Más adelante</p><p class="t-card">iPhone y etiquetas</p><p>La versión de iOS y corregir etiquetas en Android.</p></li>
       </ol>
     </div>

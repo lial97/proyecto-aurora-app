@@ -10,12 +10,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aurora.color.Hsl
 import app.aurora.color.buildPalette
 import app.aurora.components.LocalCoverCache
 import app.aurora.components.accentOf
+import app.aurora.components.trackKeyboardNav
 import app.aurora.desktop.DesktopApp
 import app.aurora.platform.PlatformServices
 import app.aurora.platform.createPlatformServices
@@ -91,7 +93,7 @@ fun App(
     }
     val palette = remember(current?.bpm, accent) { buildPalette(current?.bpm, accent) }
 
-    BoxWithConstraints {
+    BoxWithConstraints(Modifier.trackKeyboardNav(arrows = !state.platform.isDesktop)) {
         val prefs by state.prefsRepo.prefs.collectAsState()
         val base = androidx.compose.ui.platform.LocalDensity.current
         // Escritorio un 10 % más chico de base (en pantallas con escala de Windows al 125 % o más, la interfaz

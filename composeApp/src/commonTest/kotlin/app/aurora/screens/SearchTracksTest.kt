@@ -2,6 +2,7 @@ package app.aurora.screens
 
 import app.aurora.domain.MediaType
 import app.aurora.domain.Track
+import app.aurora.domain.folded
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -49,6 +50,15 @@ class SearchTracksTest {
         assertEquals(listOf(hiddenVideo), searchTracks(tracks, "grabacion_casa", SearchScope.VIDEO_ONLY))
         assertTrue(searchTracks(tracks, "neon_video.mp4", SearchScope.VIDEO_ONLY).single() === video)
         assertEquals(emptyList(), searchTracks(tracks, "synthpop", SearchScope.VIDEO_ONLY))
+    }
+
+    @Test
+    fun noDistingueTildes() {
+        assertEquals(listOf(song, video), searchTracks(tracks, "neon"))
+        assertEquals("cancion nino acao", "Canción NIÑO Ação".folded())
+        assertEquals("abrazame", "Abra\u0301zame".folded())
+        assertEquals(listOf(hiddenSong), searchTracks(tracks, "titulo"))
+        assertEquals(listOf(hiddenSong), searchTracks(tracks, "písta", SearchScope.MUSIC_ONLY))
     }
 
     @Test

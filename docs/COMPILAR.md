@@ -4,7 +4,8 @@
 
 El instalador de Windows **solo se puede generar en Windows** (lo hace `jpackage`, la herramienta de Java).
 
-1. Baja el código con Git (o actualízalo si ya lo tienes):
+1. Copia el código al PC con Windows: descomprime `dist/Aurora-<versión>-codigo-windows.zip` en una ruta corta (por
+   ejemplo `C:\Aurora`) o, si los cambios ya están en GitHub, bájalo con Git:
    ```bat
    git clone https://github.com/lial97/proyecto-aurora-app.git
    cd proyecto-aurora-app
@@ -16,7 +17,7 @@ El instalador de Windows **solo se puede generar en Windows** (lo hace `jpackage
    (comprobando su huella SHA-256) y lo mete dentro del instalador. La primera vez tarda unos minutos
    (descarga Gradle, VLC y WiX).
 4. Resultado:
-   - **Instalador**: `AURORA-APP\Aurora-0.3.0.exe` (junto al APK; crea accesos en el escritorio y el menú Inicio). Al desinstalarlo se borran la configuración y la caché, así que reinstalar deja la app como nueva; actualizar a otra versión las conserva. La plantilla del instalador es `composeApp\windows\main.wxs`.
+   - **Instalador**: `AURORA-APP\Aurora-<versión>.exe` (junto al APK; crea accesos en el escritorio y el menú Inicio). Al desinstalarlo se borran la configuración y la caché, así que reinstalar deja la app como nueva; actualizar a otra versión las conserva. La plantilla del instalador es `composeApp\windows\main.wxs`.
    - **Portable**: `composeApp\build\compose\binaries\main-release\app\Aurora\Aurora.exe` (no se instala; copia la carpeta entera).
 
 Comandos equivalentes en una terminal:

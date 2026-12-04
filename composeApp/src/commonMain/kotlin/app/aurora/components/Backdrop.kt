@@ -25,6 +25,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -35,6 +40,7 @@ import app.aurora.theme.BackdropStyle
 import app.aurora.theme.LiveColors
 import app.aurora.theme.Ui
 import kotlin.math.PI
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Segundos de animación que solo avanzan mientras suena la música (escalados por la velocidad del tempo). */
@@ -69,6 +75,7 @@ fun Backdrop(
 ) {
     val c = Ui.colors
     val style = Ui.theme.backdrop
+    val colors = Ui.theme.backdropColors
     val desk = Ui.isDesktop
     val alpha by animateFloatAsState(intensity, tween(600))
     val veilAlpha by animateFloatAsState(veil, tween(600))
@@ -84,13 +91,15 @@ fun Backdrop(
                 .graphicsLayer()
                 .drawBehind {
                 val t = if (animated) clock.value else 0f
+                // 0 al navegar (la decoración queda suave detrás del texto), 1 en el reproductor.
+                val front = ((alpha - .55f) / .45f).coerceIn(0f, 1f)
                 if (lights) when (style) {
                     BackdropStyle.AURORA_LIGHTS -> auroraLights(c, t, alpha, desk)
-                    BackdropStyle.SPINNING_DOT -> spinningDot(c, t, desk)
+                    BackdropStyle.SPINNING_DOT -> spinningDot(c, t, desk, front)
                     BackdropStyle.PASTEL_BLOBS -> pastelBlobs(desk)
                     BackdropStyle.GOLD_CIRCLES -> goldCircles(c, t, desk)
                     BackdropStyle.GRID -> grid(c, desk)
-                    BackdropStyle.DIAGONAL_STRIPES -> stripes(c, desk)
+                    BackdropStyle.DIAGONAL_STRIPES -> stripes(c, desk, front)
                     BackdropStyle.SOFT_CIRCLE -> softCircle(desk)
                     BackdropStyle.NONE -> Unit
                     // Se completan con cada tema nuevo.
@@ -98,11 +107,49 @@ fun Backdrop(
                     BackdropStyle.WATERCOLOR_BLOBS -> watercolorBlobs(t, desk)
                     BackdropStyle.RETRO_STRIPE -> retroStripe(c, desk, alpha >= .9f)
                     BackdropStyle.CHECKER_BAND -> checkerBand(c, desk, alpha >= .9f)
+                    BackdropStyle.LIGHT_CURVE -> drawImage(
+                        LightCurve.image(colors), dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium,
+                    )
+                    BackdropStyle.VERTICAL_GRADIENT -> drawRect(Brush.verticalGradient(colors))
                 }
                 if (veilAlpha > 0f) drawRect(c.background.copy(alpha = veilAlpha))
             },
         )
         content()
+    }
+}
+
+/**
+ * Alba y Sereno: una curva de luz que sube de izquierda a derecha, con los colores difuminados a cada lado. Se dibuja una
+ * vez en una imagen pequeña, por columnas, y se estira: queda suave y no cuesta nada al redibujar.
+ */
+private object LightCurve {
+    private var key: List<Color>? = null
+    private var cached: ImageBitmap? = null
+
+    fun image(c: List<Color>): ImageBitmap {
+        cached?.takeIf { key == c }?.let { return it }
+        val (w, h) = 160 to 320
+        val img = ImageBitmap(w, h)
+        val canvas = androidx.compose.ui.graphics.Canvas(img)
+        val paint = androidx.compose.ui.graphics.Paint()
+        for (i in 0 until w) {
+            val x = i / (w - 1f)
+            val s = ((x - .05f) / .9f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+            val y = .66f - .40f * s
+            val over = lerp(c[2], c[1], x)
+            val below = lerp(c[4], c[3], s)
+            // La luz es más fuerte en el centro de la curva y se apaga hacia los bordes.
+            val light = lerp(lerp(over, below, .4f), Color.White, .75f * sin(PI * (.1f + .8f * x)).toFloat())
+            paint.shader = LinearGradientShader(
+                Offset.Zero, Offset(0f, h.toFloat()),
+                listOf(lerp(c[0], c[1], x), over, lerp(over, light, .45f), light, lerp(light, below, .55f), below, lerp(c[4], c[3], x * .6f)),
+                listOf(0f, y - .2f, y - .05f, y, y + .06f, y + .2f, 1f),
+            )
+            canvas.drawRect(i.toFloat(), 0f, i + 1f, h.toFloat(), paint)
+        }
+        key = c; cached = img
+        return img
     }
 }
 
@@ -135,12 +182,12 @@ private fun DrawScope.auroraLights(c: LiveColors, t: Float, alpha: Float, desk: 
 }
 
 /** Póster: círculo relleno al 75 % que gira (8 s por vuelta) mientras suena. */
-private fun DrawScope.spinningDot(c: LiveColors, t: Float, desk: Boolean) {
+private fun DrawScope.spinningDot(c: LiveColors, t: Float, desk: Boolean, front: Float) {
     val d = (if (desk) 220f else 130f) * density
     val center = if (desk) Offset(size.width - 330f * density - d / 2, 70f * density + d / 2)
     else Offset(size.width + 40f * density - d / 2, 118f * density + d / 2)
     rotate((t / (if (desk) 10f else 8f)) * 360f, center) {
-        drawArc(c.ink.copy(alpha = if (desk) .12f else .9f), -90f, 270f, true, center - Offset(d / 2, d / 2), Size(d, d))
+        drawArc(c.ink.copy(alpha = if (desk) .12f else .12f + .78f * front), -90f, 270f, true, center - Offset(d / 2, d / 2), Size(d, d))
     }
 }
 
@@ -186,7 +233,7 @@ private fun DrawScope.grid(c: LiveColors, desk: Boolean) {
 }
 
 /** Estadio: franja de rayas rojas y una línea amarilla, inclinadas. */
-private fun DrawScope.stripes(c: LiveColors, desk: Boolean) {
+private fun DrawScope.stripes(c: LiveColors, desk: Boolean, front: Float) {
     val k = density
     val angle = if (desk) -14f else -18f
     val top = (if (desk) 220f else 150f) * k
@@ -198,7 +245,7 @@ private fun DrawScope.stripes(c: LiveColors, desk: Boolean) {
         while (x < size.width * 2) {
             drawRect(Color(0xFFE63946).copy(alpha = if (desk) .12f else .16f), Offset(x, top), Size(w, h)); x += w * 2
         }
-        drawRect(Color(0xFFFFD23F).copy(alpha = if (desk) .6f else .75f), Offset(-size.width, (if (desk) 500f else 360f) * k),
+        drawRect(Color(0xFFFFD23F).copy(alpha = .18f + (if (desk) .42f else .57f) * front), Offset(-size.width, (if (desk) 500f else 360f) * k),
             Size(size.width * 3, (if (desk) 10f else 8f) * k))
     }
 }

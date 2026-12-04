@@ -11,6 +11,71 @@ Formato de cada entrada:
 **Pendiente:** lo que queda abierto (opcional).
 ```
 
+## 2026-12-03 — Versión 0.5.2 publicada: Linux, Android y paquete para compilar en Windows
+**Qué:** `aurora.version=0.5.2`, `versionCode=6`. AppImage, .deb y APK en `AURORA-APP/`; el AppImage quedó como la Aurora de este PC. `dist/Aurora-0.5.2-codigo-windows.zip` trae el código para armar el .exe en Windows con `build-windows.bat`.
+**Pruebas:** el código del paquete compila desde cero sin SDK de Android (en Linux). Enlace y huella de VLC 3.0.24 vigentes.
+**Pendiente:** armar el .exe en Windows y subirlo a la Release.
+
+## 2026-12-03 — Fase 2 del celular (etapa 5 de 5)
+**Qué:**
+- **Biblioteca:** ordenar, cuadrícula, aleatorio y reproducir en una fila. Los videos quedan solo en su pestaña.
+- **Índice A–Z:** se desliza el dedo, con la letra en grande y zona táctil de 28 dp.
+- **Reproductor:** bajar para cerrar, deslizar la portada para cambiar de canción y controles abajo, cerca del pulgar. Los botones siguen.
+- **Buscar:** búsquedas recientes (solo en el equipo, se pueden borrar), artistas y géneros.
+**Archivos:** `components/Gestures.kt` (nuevo), `LibraryScreen.kt`, `PlayerScreen.kt`, `SearchScreen.kt`, `MobileApp.kt`, `AppState.kt`, `MobileGesturesTest.kt` (nuevo).
+**Actualizaciones (revisado):** el AppImage de Linux se actualiza solo (probado con la descarga real de la 0.5.0). La próxima versión debe llamarse **0.5.2 o más**: las de prueba ya dicen 0.5.1 y no la verían como nueva. No hay instalador .exe publicado.
+**Pendiente:** probar las 5 etapas en el A35 (no estaba conectado).
+
+## 2026-12-03 — Cuatro temas nuevos: Alba, Sereno, Lima y Boreal (etapa 4 de 5)
+**Qué:** 16 temas en total, con las paletas que eligió el usuario. Alba y Sereno (claros) llevan una curva de luz; Lima y Boreal (oscuros), un degradado vertical. Fondos fijos: no gastan al redibujar. También en widgets, selector de temas, web y manual.
+**Cómo:** los colores del fondo están en `AppTheme.backdropColors`; `ThemesTest` exige 4,5:1 de contraste sobre cada uno, también en tarjetas y lateral. Sin fuentes nuevas.
+**Archivos:** `theme/AppTheme.kt`, `theme/Themes.kt`, `components/Backdrop.kt` (`LightCurve`), `components/Controls.kt`, `components/Cover.kt`, `SettingsScreen.kt`, `WidgetTheme.kt`, `ThemesTest.kt`, `web/index.html`, `README.md` y docs.
+**Pendiente:** probar en el A35, también los widgets (no estaba conectado).
+
+## 2026-12-03 — Tempo (BPM) correcto y guardado (etapa 3 de 5)
+**Qué:**
+- **Corregir datos** busca también el tempo en AcousticBrainz (gratis, sin clave, datos CC0) y lo guarda; también guarda "no está". Los dobles se corrigen según el género (192 → 96 en reggaetón).
+- **Editar datos** tiene un campo BPM.
+- **Cálculo propio** (`domain/Tempo.kt`): con 113 canciones que traen su BPM acierta 94; antes, 81. Los tempos guardados se recalculan una vez (archivo `tempos2`).
+- **Android** lee el BPM que traen los MP3 (`readId3Bpm`).
+**Por qué no Deezer (estaba en el plan):** sus condiciones prohíben guardar copias de sus datos. AcousticBrainz dejó de recibir canciones en 2022: las más nuevas usan el cálculo propio.
+**Privacidad:** `web/privacidad.html`, `web/terminos.html` y `docs/MANUAL.md` ya mencionan AcousticBrainz y la consulta de género por artista (etapa 2). Publicar la web junto con la versión.
+**Archivos:** `data/TempoRepository.kt` (nuevo), `domain/Tempo.kt`, `domain/Models.kt`, `data/EditsRepository.kt`, `data/LibraryRepository.kt`, `data/MetadataRepository.kt`, `AppState.kt`, `components/Dialogs.kt`, `DesktopMediaSource.kt`, `AndroidPlatform.kt`, `TempoRepositoryTest.kt` (nuevo).
+**Pendiente:** probar en el A35 (no estaba conectado).
+
+## 2026-12-03 — Base de géneros y mezclas que combinan (etapa 2 de 5)
+**Qué:**
+- **Catálogo** (`domain/Genres.kt`): más de 400 géneros en 38 familias y qué familias combinan. Va dentro de la app.
+- **Género de cada canción:** lo corregido a mano, la etiqueta si es concreta, otras canciones del mismo artista, MusicBrainz (una vez por artista y se guarda; solo se envía el nombre) y, al final, la etiqueta amplia. Interruptor en Ajustes › Biblioteca › "Buscar el género de tus artistas", encendido de fábrica.
+- **Mezclas:** "Tu mezcla de hoy" gira cada día alrededor de una familia y solo lleva lo que combina entre sí. "Descubrimientos" igual, y hay una mezcla por familia (Tropical, Boleros…). La de hoy se rehace una vez.
+- **Android:** se lee el género de las canciones indexadas por el sistema (antes solo el de las que no lo estaban).
+**Por qué:** las recomendaciones juntaban reggaetón con ranchera.
+**Pruebas:** todas pasan. Con la biblioteca real, 156 de 157 canciones quedan con género.
+**Archivos:** los citados, `data/ArtistGenreRepository.kt` (nuevo), `domain/DailyMix.kt`, `domain/Mixes.kt`, `data/MetadataRepository.kt`, `AppState.kt`, `AndroidPlatform.kt`, `GenresTest.kt` (nuevo).
+**Pendiente:** probar en el A35 (no estaba conectado).
+
+## 2026-12-03 — El mini reproductor se quita de verdad (etapa 1 de 5)
+**Qué:** deslizar el mini reproductor en pausa cierra la reproducción: vacía la cola, detiene el motor y borra el punto guardado. Sale el aviso "Reproductor cerrado · Deshacer". La × del mini video hace lo mismo en pausa; si está sonando, el sonido sigue en el mini reproductor de audio. Los widgets conservan la última canción y la retoman sin esperar 7 s.
+**Por qué:** solo se ocultaba en memoria, así que reaparecía al volver a la app, y con los videos había que deslizar dos veces.
+**Archivos:** `AppState.kt` (`dismissMiniPlayers`, `closePip`, `resumePending`), `player/DefaultPlayerController.kt` (`close`), `MiniPlayers.kt`, `MobileApp.kt`, `widget/WidgetUi.kt`, `DismissPlayerTest.kt` (nuevo).
+**Pendiente:** probar en el A35 (no estaba conectado). Siguen: 2 géneros y recomendaciones, 3 tempo, 4 temas nuevos, 5 fase 2 del celular.
+
+## 2026-12-03 — Versión 0.5.1 (de prueba, sin publicar)
+**Qué:** `aurora.version` 0.5.1 y `aurora.versionCode` 5. AppImage y .deb en `AURORA-APP/`; el AppImage quedó en el menú de este PC (antes abría la 0.3.1).
+**Por qué:** el usuario quiere probar la fase 1 de la interfaz en el PC.
+**Pendiente:** publicarla en GitHub si le gusta (con el APK compilado de nuevo, que ya lleva la versión).
+
+## 2026-12-03 — Mejoras de interfaz, fase 1: correcciones
+**Qué:**
+- **Búsqueda sin tildes:** "abrazame" encuentra "Abrázame" en todos los buscadores (`String.folded()` en `domain/Library.kt`, también para ordenar).
+- **Inicio de escritorio:** "Sigue escuchando" muestra lo que de verdad sonó (sin historial, no aparece) y la tabla de abajo se llama "Añadidas hace poco". Antes las dos mostraban lo añadido. Se quitó "Ver todo", que no hacía nada.
+- **Contraste:** colores de Póster, Pétalo, Bruma y Estadio ajustados a 4,5:1 o más, también en los widgets. El círculo de Póster y la línea de Estadio quedan suaves al navegar (tapaban botones y títulos) y siguen intensos en el reproductor.
+- **Teclado y lector de pantalla** (`components/Focus.kt`, nuevo): al usar Tab se ve qué elemento está enfocado; "Foco reforzado" lo hace más grueso. El progreso, el volumen y los deslizadores de Ajustes se leen y se cambian con el lector de pantalla y con ← →.
+- **Textos cortados:** el título del reproductor se achica en vez de partir palabras; el saludo pasa a dos líneas solo si no cabe en una; botones completos en Detalles (móvil); el índice A–Z ya no se monta sobre los botones con texto grande; la pestaña Info usa la fuente del tema.
+**Por qué:** revisión de diseño pedida por el usuario (escritorio y celular).
+**Archivos:** los citados, `components/Common.kt`, `Controls.kt`, `Dialogs.kt`, `Backdrop.kt`, `desktop/DesktopViews.kt`, `theme/Themes.kt`, `widget/WidgetTheme.kt`.
+**Pendiente:** probar en el A35 (no estaba conectado). Siguen la fase 2 (celular: Biblioteca compacta, gestos del reproductor, Buscar), la 3 (escritorio: Inicio sin repeticiones, tabla, lateral) y la 4 (deshacer, íconos, botones desactivados).
+
 ## 2026-12-01 — Versión 0.5.0
 **Qué:** `aurora.version` 0.5.0 y `aurora.versionCode` 4. Es la primera versión con actualizaciones automáticas y la marca nueva. APK en `AURORA-APP/Aurora-0.5.0-android.apk`; Release v0.5.0 en GitHub con el APK, el .deb y el AppImage. La web se publica en GitHub Pages al fusionar en `main`.
 **Por qué:** el usuario pidió publicar la versión con el ícono nuevo y el actualizador.

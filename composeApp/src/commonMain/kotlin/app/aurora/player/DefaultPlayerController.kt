@@ -177,6 +177,21 @@ class DefaultPlayerController(
         _state.update { it.copy(queue = s.queue.take(s.index + 1)) }
     }
 
+    override fun close() {
+        // Los avisos de "terminó" que estén en camino son de la pista que se cierra.
+        generation++
+        advancedEarly = false
+        seekTargetMs = -1L
+        ticker?.cancel()
+        _state.update {
+            it.copy(
+                queue = emptyList(), index = -1, positionSec = 0, positionMs = 0, durationSec = 0, isPlaying = false,
+                realAudio = false, videoEnabled = true, error = null, videoProblem = null,
+            )
+        }
+        engine?.stop()
+    }
+
     override fun restore(queue: List<Track>, index: Int, positionSec: Int) {
         if (queue.isEmpty() || index !in queue.indices) return
         _state.update { it.copy(queue = queue, index = index) }

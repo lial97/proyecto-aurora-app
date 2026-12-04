@@ -13,6 +13,8 @@ data class AppPrefs(
     // Biblioteca
     val watchFolders: Boolean = true,
     val includeVideos: Boolean = true,
+    /** Consultar en MusicBrainz el género de los artistas que no lo traen claro (para las mezclas). */
+    val artistGenres: Boolean = true,
     // Apariencia
     val dynamicColor: Boolean = true,
     val backgroundLights: Boolean = true,
@@ -59,6 +61,7 @@ class PrefsRepository(private val store: KeyValueStore) {
         return AppPrefs(
             watchFolders = b("vigilar", d.watchFolders),
             includeVideos = b("videos", d.includeVideos),
+            artistGenres = b("genero_artistas", d.artistGenres),
             dynamicColor = b("color_cancion", d.dynamicColor),
             backgroundLights = b("luces", d.backgroundLights),
             compact = b("compacta", d.compact),
@@ -83,7 +86,7 @@ class PrefsRepository(private val store: KeyValueStore) {
 
     private fun write(p: AppPrefs) {
         fun put(k: String, v: Boolean) = store.put("pref.$k", if (v) "1" else "0")
-        put("vigilar", p.watchFolders); put("videos", p.includeVideos)
+        put("vigilar", p.watchFolders); put("videos", p.includeVideos); put("genero_artistas", p.artistGenres)
         put("color_cancion", p.dynamicColor); put("luces", p.backgroundLights); put("compacta", p.compact)
         put("widgets_fondo", p.widgetsWallpaper)
         store.put("pref.eq", p.eq.encode()); put("normalizar", p.normalize)

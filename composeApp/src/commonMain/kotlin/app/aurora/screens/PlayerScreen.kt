@@ -57,6 +57,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aurora.color.moodFromBpm
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import app.aurora.components.swipeTracks
 import app.aurora.components.AuroraIcon
 import app.aurora.components.Dot
 import app.aurora.components.Hero
@@ -160,11 +162,15 @@ fun PlayerScreen(
     val duration = playback.durationSec.takeIf { it > 0 } ?: track.durationSec
     val heroSize: Dp = theme.heroSizes.player.dp
 
-    Box(Modifier.fillMaxSize()) {
+    // Bajar con el dedo cierra el reproductor (en PC no: la rueda del ratón también desplaza).
+    val pull = app.aurora.components.rememberPullToClose(onClose)
+    Box(Modifier.fillMaxSize().graphicsLayer { translationY = pull.offset; alpha = 1f - (pull.offset / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f) * .6f }) {
+        BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        // Ocupa al menos toda la pantalla: la portada queda en el espacio libre y los controles abajo, cerca del pulgar.
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())
-                .padding(horizontal = AuroraDimens.ScreenPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier.fillMaxWidth().then(if (state.platform.isDesktop) Modifier else Modifier.nestedScroll(pull))
+                .verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = AuroraDimens.ScreenPadding),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,
         ) {
             // Barra superior: cerrar, Canción | Video y opciones.
             Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -175,10 +181,13 @@ fun PlayerScreen(
             }
 
             Box(
-                Modifier.fillMaxWidth().padding(top = 22.dp),
+                // Deslizar la portada cambia de canción. "Anterior" va siempre a la otra canción, aunque esta ya haya avanzado.
+                Modifier.fillMaxWidth().padding(top = 18.dp)
+                    .swipeTracks(playback.queue.size > 1, player::next) { player.seekTo(0); player.previous() },
                 contentAlignment = if (theme.leftAlignedHero) Alignment.TopStart else Alignment.TopCenter,
             ) { Hero(track, heroSize, scale = heroScale(playback.isPlaying), playing = playback.isPlaying, progress = app.aurora.components.rememberProgress(playback.totalSec)) }
 
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             // Tarjeta: origen, título, me gusta, etiquetas y progreso.
             val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
             val card = when (theme.playerPanel) {
@@ -192,7 +201,7 @@ fun PlayerScreen(
                 BasicText("Desde ${state.source}", style = type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        BasicText(theme.title(track.title), style = type.playerTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        app.aurora.components.FitTitle(theme.title(track.title), type.playerTitle)
                         BasicText(
                             if (theme.accentArtist) track.artist.uppercase() else track.artist, style = type.artist,
                             modifier = Modifier.padding(top = 3.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -243,6 +252,8 @@ fun PlayerScreen(
                     }
                 }
             }
+            }
+        }
         }
 
         // Panel deslizable.

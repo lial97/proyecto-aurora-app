@@ -264,7 +264,7 @@ fun Modifier.typingField(): Modifier {
 
 /**
  * Saludo de Inicio en una sola línea ("Buenas noches, Lila"). Si no cabe, achica la letra
- * hasta un 60 % y después corta con "…", sin empujar lo demás. Tocarlo permite cambiar el nombre.
+ * hasta un 60 % y, solo si aun así no cabe (texto muy grande), pasa a dos líneas. Tocarlo permite cambiar el nombre.
  */
 @Composable
 fun GreetingTitle(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, style: TextStyle = Ui.type.h1) {
@@ -272,12 +272,35 @@ fun GreetingTitle(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     val shown = Ui.theme.title(text)
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.pressable("Cambiar tu nombre", .98f, onClick = onClick)) {
         val width = constraints.maxWidth
-        val fitted = remember(shown, style, width) {
-            listOf(1f, .9f, .8f, .7f, .6f).map { k -> style.copy(fontSize = style.fontSize * k) }
-                .firstOrNull { s -> measurer.measure(shown, s, maxLines = 1, softWrap = false).size.width <= width }
-                ?: style.copy(fontSize = style.fontSize * .6f)
-        }
-        BasicText(shown, style = fitted, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        val one = remember(shown, style.fontSize, style.fontFamily, width, measurer) { measurer.fitScale(shown, style, width, 1, .6f) }
+        if (one != null) BasicText(shown, style = style.scaled(one), maxLines = 1, softWrap = false)
+        else FitTitle(shown, style, minScale = .6f)
+    }
+}
+
+/** Título de hasta [maxLines] líneas que se achica (hasta [minScale]) para caber sin partir palabras ("Abrázam/e"). */
+@Composable
+fun FitTitle(text: String, style: TextStyle, modifier: Modifier = Modifier, maxLines: Int = 2, minScale: Float = .7f) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+        val width = constraints.maxWidth
+        // La clave no incluye el color: se anima con cada canción y volvería a medir en cada fotograma.
+        val k = remember(text, style.fontSize, style.fontFamily, width, maxLines, measurer) { measurer.fitScale(text, style, width, maxLines, minScale) ?: minScale }
+        BasicText(text, style = style.scaled(k), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+private fun TextStyle.scaled(k: Float) = copy(
+    fontSize = fontSize * k, lineHeight = if (lineHeight == androidx.compose.ui.unit.TextUnit.Unspecified) lineHeight else lineHeight * k,
+)
+
+/** La escala más grande (de 1 a [minScale]) con la que [text] cabe en [maxLines] sin partir palabras, o `null`. */
+private fun androidx.compose.ui.text.TextMeasurer.fitScale(text: String, style: TextStyle, width: Int, maxLines: Int, minScale: Float): Float? {
+    val longest = if (maxLines == 1) listOf(text) else text.split(' ')
+    return generateSequence(1f) { it - .1f }.takeWhile { it >= minScale - .01f }.firstOrNull { k ->
+        val s = style.scaled(k)
+        longest.all { measure(it, s, maxLines = 1, softWrap = false).size.width <= width } &&
+            !measure(text, s, maxLines = maxLines, constraints = androidx.compose.ui.unit.Constraints(maxWidth = width)).hasVisualOverflow
     }
 }
 

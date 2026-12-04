@@ -25,11 +25,16 @@ class DailyMixRepository(private val store: KeyValueStore) {
      * de la anterior, para no repetirlas).
      */
     fun ensure(dateKey: String, build: (previous: Set<String>) -> List<String>): SavedDailyMix {
-        current()?.takeIf { it.dateKey == dateKey }?.let { return it }
+        current()?.takeIf { it.dateKey == dateKey && store.get(KEY_RULES) == RULES }?.let { return it }
         val previous = current()?.trackIds?.toSet().orEmpty()
         val mix = SavedDailyMix(dateKey, build(previous), MixAnswer.PENDING, 0)
         save(mix)
         return mix
+    }
+
+    /** Se sabe más de los géneros: la mezcla de hoy se hará de nuevo, si aún no se escuchó ni se respondió. */
+    fun renewIfUntouched() {
+        if (current()?.let { it.played == 0 && it.answer == MixAnswer.PENDING } == true) store.put(KEY_RULES, null)
     }
 
     /** Sonó una canción de la mezcla (solo cuenta mientras no hay respuesta). Devuelve cuántas van. */
@@ -48,6 +53,7 @@ class DailyMixRepository(private val store: KeyValueStore) {
         store.put(KEY_IDS, m.trackIds.joinToString("\n"))
         store.put(KEY_ANSWER, m.answer.name)
         store.put(KEY_PLAYED, m.played.toString())
+        store.put(KEY_RULES, RULES)
     }
 
     private companion object {
@@ -55,5 +61,8 @@ class DailyMixRepository(private val store: KeyValueStore) {
         const val KEY_IDS = "mezcla_dia.canciones"
         const val KEY_ANSWER = "mezcla_dia.respuesta"
         const val KEY_PLAYED = "mezcla_dia.escuchadas"
+        /** Con qué reglas se hizo: al cambiarlas, la mezcla guardada se rehace. "2" = canciones que combinan. */
+        const val KEY_RULES = "mezcla_dia.reglas"
+        const val RULES = "2"
     }
 }

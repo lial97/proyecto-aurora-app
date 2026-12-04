@@ -467,7 +467,7 @@ internal fun InfoTab(state: AppState, t: Track, modifier: Modifier) {
         rows.forEach { (k, value) ->
             Row(Modifier.padding(vertical = 5.dp)) {
                 BasicText(k, style = Ui.type.caption, modifier = Modifier.width(92.dp))
-                SelectionContainer { BasicText(value, style = Ui.type.body.copy(fontSize = 13.5.sp, fontFamily = if (k == "Archivo") androidx.compose.ui.text.font.FontFamily.Monospace else null)) }
+                SelectionContainer { BasicText(value, style = Ui.type.body.copy(fontSize = 13.5.sp, fontFamily = if (k == "Archivo") androidx.compose.ui.text.font.FontFamily.Monospace else Ui.type.body.fontFamily)) }
             }
         }
         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -19,7 +19,7 @@ Versión 0.4.0 · Android, Windows y Linux
 11. [Listas](#11-listas)
 12. [El menú de cada canción](#12-el-menú-de-cada-canción)
 13. [Corregir y editar los datos de una canción](#13-corregir-y-editar-los-datos-de-una-canción)
-14. [Los 12 temas](#14-los-12-temas)
+14. [Los 16 temas](#14-los-16-temas)
 15. [Ajustes, uno por uno](#15-ajustes-uno-por-uno)
 16. [Solo en Android: notificación, bloqueo y widgets](#16-solo-en-android-notificación-bloqueo-y-widgets)
 17. [Solo en el PC: atajos de teclado y clic derecho](#17-solo-en-el-pc-atajos-de-teclado-y-clic-derecho)
@@ -130,8 +130,8 @@ Toca **Reproducir** para escucharla. Abajo aparece **¿Te gustó?**:
 
 ## 6. Biblioteca
 
-Arriba hay pestañas (chips): **Canciones**, **Álbumes**, **Artistas**, **Géneros** y **Videos** (en el PC también
-**Listas**; en el celular las listas tienen su propia sección).
+Arriba hay pestañas (chips). En el celular: **Canciones**, **Álbumes** y **Artistas** (los videos y las listas tienen
+su propia sección). En el PC, también **Géneros** y **Listas**.
 
 - **Buscar en la biblioteca:** el campo de arriba filtra lo que estás viendo.
 - **Ordenar:** toca **Ordenar** y elige un criterio. Tocar de nuevo el mismo invierte el orden.
@@ -147,6 +147,7 @@ Arriba hay pestañas (chips): **Canciones**, **Álbumes**, **Artistas**, **Géne
   | Duración | Cortas / Largas |
 
 - **Ver como lista** o **Ver como cuadrícula** (portadas grandes).
+- **Índice A–Z (celular):** toca una letra del borde derecho o desliza el dedo por ellas para saltar.
 - En un álbum, artista o lista tienes los botones **Reproducir** y **Aleatorio**.
 
 **Formatos que reconoce:**
@@ -160,7 +161,8 @@ tonos y las alarmas, para que no se mezclen con tu música.
 ## 7. Buscar
 
 Escribe y aparecen canciones, artistas y videos que coinciden. No importan las tildes ni las mayúsculas
-("cancion" encuentra "Canción"). En el PC puedes abrir la búsqueda desde cualquier parte con **Ctrl + K**.
+("cancion" encuentra "Canción"). En el celular, antes de escribir ves tus **búsquedas recientes** (se pueden borrar),
+tus **artistas** y tus **géneros**. En el PC puedes abrir la búsqueda desde cualquier parte con **Ctrl + K**.
 
 ## 8. El reproductor
 
@@ -183,6 +185,8 @@ Toca el mini reproductor para abrir el reproductor completo: portada grande, con
 - **Letra**: la letra de la canción (ver [sección 9](#9-letras-tipo-karaoke)).
 - **Cola**: lo que suena después.
 - **Info**: los datos de la canción.
+
+**Gestos:** desliza la portada a los lados para cambiar de canción y baja la pantalla con el dedo para cerrarla.
 
 En **⋯ (Más opciones)** hay un **ecualizador rápido** y el temporizador **Apagar en**.
 
@@ -329,18 +333,19 @@ puedes arreglarlo:
 3. Aurora busca en **MusicBrainz**, una enciclopedia libre de música, y te muestra resultados. Toca el correcto.
 4. Marca **Usar la portada del disco** si quieres la portada oficial. Se verá en la app, los widgets y la
    notificación.
-5. Toca **Aplicar**. Se actualizan título, artista, álbum, año y género.
+5. Toca **Aplicar**. Se actualizan título, artista, álbum, año y género. Un momento después, también el tempo (BPM), si se
+   encuentra.
 
 Para revisar todas de una vez: **Ajustes** → **Biblioteca** → **Datos de las canciones** → **Revisar**. Aparece la
 lista de **Canciones con datos dudosos**; toca una para corregirla.
 
 ### Editar datos (a mano)
 
-**⋯** → **Editar datos…** y cambia título, artista, álbum, año o género. Si marcas **Guardar también en el
+**⋯** → **Editar datos…** y cambia título, artista, álbum, año, género o tempo (BPM). Si marcas **Guardar también en el
 archivo**, el cambio queda dentro del archivo y otros reproductores también lo verán. Después, Aurora vuelve a
 buscar la letra con los datos nuevos.
 
-## 14. Los 12 temas
+## 14. Los 16 temas
 
 Cada tema cambia colores, tipos de letra, la forma de las portadas y una decoración de fondo.
 Cámbialo en **Ajustes** → **Apariencia** → **Tema**.
@@ -359,6 +364,10 @@ Cámbialo en **Ajustes** → **Apariencia** → **Tema**.
 | **Bosque** | Verde profundo y cobre (con curvas de nivel). |
 | **Grafito** | Oscuro neutro y nítido. |
 | **Rockola** | Cereza, menta y vinilo (con un disco que gira). |
+| **Alba** | Durazno, lila y azul (con una curva de luz). |
+| **Sereno** | Cielo, lila y menta (con una curva de luz). |
+| **Lima** | Verde profundo y lima. |
+| **Boreal** | Violeta y luces del norte. |
 
 Las animaciones solo se mueven mientras suena música, y se apagan con **Reducir movimiento**.
 
@@ -379,7 +388,7 @@ una explicación más larga.
 ### Apariencia
 
 - **Perfil**: cambia tu nombre.
-- **Tema**: los [12 temas](#14-los-12-temas).
+- **Tema**: los [16 temas](#14-los-16-temas).
 - **Color según la canción** (solo en el tema Aurora): las canciones lentas tiñen la app de azul y las movidas de
   rojo; el color de énfasis sale de la portada.
 - **Luces de fondo**: la decoración animada del tema.
@@ -481,13 +490,15 @@ abajo) abre el [menú de la canción](#12-el-menú-de-cada-canción) junto al cu
 
 ## 18. Privacidad: qué se envía a internet
 
-Aurora no tiene cuenta, ni anuncios, ni recoge datos tuyos. Solo usa internet para dos cosas, y ambas se pueden
+Aurora no tiene cuenta, ni anuncios, ni recoge datos tuyos. Solo usa internet para estas cosas, y todas se pueden
 evitar:
 
 | Para qué | A dónde | Qué se envía | Cómo apagarlo |
 |---|---|---|---|
 | Letras | LRCLIB | Título, artista, álbum y duración de la canción | Ajustes → Letras → **Descargar letras automáticamente** |
-| Corregir datos y portadas | MusicBrainz y Cover Art Archive | Solo el título y el artista que escribes | Solo se usa cuando tú lo pides |
+| Corregir datos, tempo y portadas | MusicBrainz, AcousticBrainz y Cover Art Archive | Solo el título y el artista que escribes | Solo se usa cuando tú lo pides |
+| Género de tus artistas | MusicBrainz | El nombre de cada artista, una sola vez | Ajustes → Biblioteca → **Buscar el género de tus artistas** |
+| Actualizaciones | GitHub | Nada tuyo: solo pregunta cuál es la última versión | Ajustes → Acerca de → **Actualizaciones** |
 
 Tus archivos nunca se suben a ninguna parte.
 

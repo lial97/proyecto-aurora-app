@@ -88,17 +88,18 @@ data class TrackEdit(
     val genre: String? = null,
     /** Hay una portada descargada para esta pista ("Corregir datos"). */
     val customCover: Boolean = false,
+    val bpm: Int? = null,
 ) {
     fun applyTo(t: Track) = t.copy(
         title = title ?: t.title, artist = artist ?: t.artist, album = album ?: t.album,
-        year = year ?: t.year, genre = genre ?: t.genre,
+        year = year ?: t.year, genre = genre ?: t.genre, bpm = bpm ?: t.bpm,
         coverUri = if (customCover) CUSTOM_COVER else t.coverUri,
         metadataSource = if (title != null || artist != null) MetadataSource.USER else t.metadataSource,
     )
 
     /** Una corrección nueva sobre otra anterior: lo nuevo manda y lo anterior se conserva. */
     fun mergedOnto(old: TrackEdit?): TrackEdit = if (old == null) this else TrackEdit(
-        title ?: old.title, artist ?: old.artist, album ?: old.album, year ?: old.year, genre ?: old.genre, customCover || old.customCover,
+        title ?: old.title, artist ?: old.artist, album ?: old.album, year ?: old.year, genre ?: old.genre, customCover || old.customCover, bpm ?: old.bpm,
     )
 
     companion object {

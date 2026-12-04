@@ -29,7 +29,7 @@ Cuando este documento cita "spec §N" se refiere a ese archivo.
 | RF9 | Color dinámico: atmósfera por tempo y énfasis por portada (spec §3) | F1 ✅ |
 | RF10 | Cola, aleatorio, repetir, anterior/siguiente con las reglas de la spec §8 | ✅ |
 | RF11 | **Ajustes con carpetas** donde buscar música y videos (añadir, quitar, volver a buscar) | ✅ |
-| RF12 | **12 temas**: Aurora, Póster, Pétalo, Seda, Carbono, Estadio, Bruma (`files/TEMAS_VIDEO_ESCRITORIO.md`), Casete, Acuarela, Bosque, Grafito y Rockola (`files/Aurora · Tema Casete.html`, `files/Aurora · 4 temas nuevos.html`) | ✅ |
+| RF12 | **16 temas**: Aurora, Póster, Pétalo, Seda, Carbono, Estadio, Bruma (`files/TEMAS_VIDEO_ESCRITORIO.md`), Casete, Acuarela, Bosque, Grafito y Rockola (`files/Aurora · Tema Casete.html`, `files/Aurora · 4 temas nuevos.html`), Alba, Sereno, Lima y Boreal | ✅ |
 | RF13 | **Interfaz de escritorio** de 3 columnas en PC y de teléfono en móvil (`files/escritorio-app-musica.html`) | ✅ |
 
 ### No funcionales
@@ -109,7 +109,7 @@ app-music/
 │   │   ├── MobileApp.kt         interfaz de teléfono (pestañas + pantallas)
 │   │   ├── desktop/             interfaz de PC: DesktopApp (estructura, atajos), Chrome (lateral,
 │   │   │                        barra superior, barra de reproducción, panel derecho), DesktopViews
-│   │   ├── theme/               AppTheme (modelo), Themes (los 12), Shapes (incl. OrganicBlobShape), Theme (proveedor, tipografía), Tokens
+│   │   ├── theme/               AppTheme (modelo), Themes (los 16), Shapes (incl. OrganicBlobShape), Theme (proveedor, tipografía), Tokens
 │   │   ├── color/               Mood, ExtractAccent, Palette (color dinámico de Aurora)
 │   │   ├── components/          Cover (portadas y decoración), Backdrop (fondos), Controls, Rows, Common, Icons
 │   │   ├── screens/             pantallas móviles + Ajustes y Letra (compartidas con escritorio)
@@ -117,7 +117,7 @@ app-music/
 │   │   ├── data/                SettingsRepository (persistente), LibraryRepository (escaneo), sample/
 │   │   ├── platform/            interfaces: KeyValueStore, MediaSource, PlatformServices (expect)
 │   │   └── player/              PlayerController, DefaultPlayerController (cola), AudioEngine, QueueRules
-│   ├── commonMain/composeResources/font/   21 fuentes de los 12 temas (OFL)
+│   ├── commonMain/composeResources/font/   21 fuentes de los 16 temas (OFL)
 │   ├── commonTest/              pruebas: color, biblioteca, LRC, cola, nombres, mezclas, ajustes, temas
 │   ├── desktopMain/             Main.kt (ventana 1280×800, mínimo 960×600), DesktopPlatform (ajustes en
 │   │                            archivo), DesktopMediaSource (escaneo + jaudiotagger), Mp4, VlcAudioEngine

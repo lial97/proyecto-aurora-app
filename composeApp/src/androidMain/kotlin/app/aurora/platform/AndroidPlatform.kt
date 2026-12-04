@@ -195,6 +195,24 @@ class MediaStoreSource(private val context: Context) : MediaSource {
 
     override val canDecodeForTempo: Boolean = true
 
+    override suspend fun readTempoTag(track: Track): Int? = withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.openInputStream(Uri.parse(track.id))?.use { s ->
+                fun read(n: Int): ByteArray? {
+                    val b = ByteArray(n)
+                    var got = 0
+                    while (got < n) { val r = s.read(b, got, n - got); if (r < 0) return null; got += r }
+                    return b
+                }
+                fun skip(n: Int) {
+                    var left = n.toLong()
+                    while (left > 0) { val k = s.skip(left); if (k <= 0) { if (s.read() < 0) return; left-- } else left -= k }
+                }
+                app.aurora.domain.readId3Bpm(::read, ::skip)?.let { app.aurora.domain.usualTempo(it) }
+            }
+        }.getOrNull()
+    }
+
     /** Dos a la vez: el decodificador del sistema es rápido y así no le quita núcleos a la interfaz ni al audio. */
     override val tempoParallelism: Int = 2
 
@@ -320,7 +338,9 @@ class MediaStoreSource(private val context: Context) : MediaSource {
             if (i % 25 == 0) onProgress(ScanProgress(i, files.size))
             val known = f.path?.let { index[it] }
             val track = when {
-                known != null && known.mediaType == f.type -> known
+                // Antes de Android 11 el índice no da el género: se lee del archivo.
+                known != null && known.mediaType == f.type ->
+                    if (f.type == MediaType.AUDIO && Build.VERSION.SDK_INT < 30) known.copy(genre = runCatching { readFile(f).genre }.getOrNull()) else known
                 else -> runCatching { readFile(f) }.getOrNull()
             }
             // La letra .lrc que esté junto a la canción (mismo nombre).
@@ -399,7 +419,7 @@ class MediaStoreSource(private val context: Context) : MediaSource {
                 durationSec = ((meta(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) / 1000).toInt(),
                 mediaType = f.type,
                 year = meta(MediaMetadataRetriever.METADATA_KEY_YEAR)?.take(4)?.toIntOrNull()?.takeIf { it > 0 },
-                genre = meta(MediaMetadataRetriever.METADATA_KEY_GENRE),
+                genre = app.aurora.domain.GenreCatalog.fromTag(meta(MediaMetadataRetriever.METADATA_KEY_GENRE)),
                 dateAddedMs = f.modified,
                 filePath = f.path,
                 coverUri = if (f.type == MediaType.VIDEO) VIDEO_THUMB else EMBEDDED,
@@ -468,6 +488,7 @@ class MediaStoreSource(private val context: Context) : MediaSource {
             add(MediaStore.MediaColumns.DURATION); add(MediaStore.MediaColumns.DATE_ADDED); add(MediaStore.MediaColumns.DATA)
             add(MediaStore.MediaColumns.ARTIST); add(MediaStore.MediaColumns.ALBUM)
             if (audio) { add(MediaStore.Audio.Media.YEAR); add(MediaStore.Audio.Media.ALBUM_ID) }
+            if (audio && Build.VERSION.SDK_INT >= 30) add(MediaStore.Audio.Media.GENRE)
         }.toTypedArray()
         val out = mutableListOf<Track>()
         // Fuera tonos, notificaciones, alarmas y grabaciones (Android 12+).
@@ -486,6 +507,7 @@ class MediaStoreSource(private val context: Context) : MediaSource {
             val album = c.getColumnIndexOrThrow(MediaStore.MediaColumns.ALBUM)
             val year = if (audio) c.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR) else -1
             val albumId = if (audio) c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID) else -1
+            val genre = if (audio && Build.VERSION.SDK_INT >= 30) c.getColumnIndexOrThrow(MediaStore.Audio.Media.GENRE) else -1
             while (c.moveToNext()) {
                 val fileName = c.getString(name) ?: continue
                 if (audio && isChatOrVoiceAudio(fileName, c.getString(data))) continue
@@ -500,6 +522,7 @@ class MediaStoreSource(private val context: Context) : MediaSource {
                     durationSec = (c.getLong(dur) / 1000).toInt(),
                     mediaType = type,
                     year = if (year >= 0) c.getInt(year).takeIf { it > 0 } else null,
+                    genre = if (genre >= 0) app.aurora.domain.GenreCatalog.fromTag(c.getString(genre)) else null,
                     dateAddedMs = c.getLong(added) * 1000,
                     filePath = c.getString(data),
                     coverUri = if (albumId >= 0) "content://media/external/audio/albumart/${c.getLong(albumId)}" else VIDEO_THUMB,

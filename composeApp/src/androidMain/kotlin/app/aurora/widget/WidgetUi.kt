@@ -238,8 +238,8 @@ class WidgetAction : ActionCallback {
         withContext(Dispatchers.Main) {
             val app = AuroraRuntime.get(context.applicationContext)
             if (app.player.state.value.current == null) {
-                withTimeoutOrNull(7_000) { app.player.state.first { it.current != null } }
-                // La cola no vuelve (p. ej. "Retomar" apagado): la última canción que sonó.
+                if (app.resumePending) withTimeoutOrNull(7_000) { app.player.state.first { it.current != null } }
+                // La cola no vuelve ("Retomar" apagado o reproductor cerrado): la última canción que sonó.
                 if (app.player.state.value.current == null) app.lastTrack()?.let { app.player.restore(listOf(it), 0, 0) }
             }
             val p = app.player.state.value

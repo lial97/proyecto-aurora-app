@@ -61,6 +61,9 @@ interface MediaSource {
     /** Si [decodeForTempo] funciona en esta plataforma. */
     val canDecodeForTempo: Boolean get() = false
 
+    /** El tempo que trae escrito el archivo, si [scan] no lo leyó ya; `null` si no lo trae. */
+    suspend fun readTempoTag(track: Track): Int? = null
+
     /** Un fragmento de la canción (unos 20 s del medio) en mono, para calcular su tempo; `null` si no se pudo. */
     suspend fun decodeForTempo(track: Track): app.aurora.domain.Pcm? = null
 
