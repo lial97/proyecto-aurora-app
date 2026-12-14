@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -37,9 +38,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import app.aurora.theme.BackdropStyle
+import dev.chrisbanes.haze.hazeSource
 import app.aurora.theme.LiveColors
 import app.aurora.theme.Ui
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -84,10 +88,14 @@ fun Backdrop(
     // al dibujar, los temas de fondo fijo (cuadrícula, rayas, curvas…) redibujaban la pantalla a 60 fps sin cambiar.
     val animated = lights && style in AnimatedBackdrops
     val clock = rememberPlayClock(playing && animated && !Ui.reduceMotion, c.speed)
+    val ribbonCache = remember(style, colors) { if (style == BackdropStyle.RIBBON_FIELD) RibbonFieldCache(colors) else null }
+    // Aurora Glass: los paneles de cristal desenfocan este fondo (y el contenido marcado con hazeContent).
+    val haze = if (Ui.theme.glass != null) dev.chrisbanes.haze.rememberHazeState() else null
     Box(modifier.fillMaxSize().background(c.background)) {
         // El fondo va en su propia capa: cuando se mueve, solo se vuelve a dibujar él y no el contenido de encima.
         Box(
             Modifier.matchParentSize()
+                .then(if (haze != null) Modifier.hazeSource(haze, zIndex = HazeLayers.BACKGROUND) else Modifier)
                 .graphicsLayer()
                 .drawBehind {
                 val t = if (animated) clock.value else 0f
@@ -111,16 +119,17 @@ fun Backdrop(
                         LightCurve.image(colors), dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium,
                     )
                     BackdropStyle.VERTICAL_GRADIENT -> drawRect(Brush.verticalGradient(colors))
+                    BackdropStyle.RIBBON_FIELD -> ribbonCache?.let { ribbonField(c.background, t, it) }
                 }
                 if (veilAlpha > 0f) drawRect(c.background.copy(alpha = veilAlpha))
             },
         )
-        content()
+        androidx.compose.runtime.CompositionLocalProvider(LocalHazeState provides haze) { content() }
     }
 }
 
 /**
- * Alba y Sereno: una curva de luz que sube de izquierda a derecha, con los colores difuminados a cada lado. Se dibuja una
+ * Alba: una curva de luz que sube de izquierda a derecha, con los colores difuminados a cada lado. Se dibuja una
  * vez en una imagen pequeña, por columnas, y se estira: queda suave y no cuesta nada al redibujar.
  */
 private object LightCurve {
@@ -155,8 +164,73 @@ private object LightCurve {
 
 /** Fondos que se mueven mientras suena (usan el reloj); los demás se dibujan una vez. */
 private val AnimatedBackdrops = setOf(
-    BackdropStyle.AURORA_LIGHTS, BackdropStyle.SPINNING_DOT, BackdropStyle.GOLD_CIRCLES, BackdropStyle.WATERCOLOR_BLOBS,
+    BackdropStyle.AURORA_LIGHTS, BackdropStyle.SPINNING_DOT, BackdropStyle.GOLD_CIRCLES,
+    BackdropStyle.WATERCOLOR_BLOBS, BackdropStyle.RIBBON_FIELD,
 )
+
+/** Opacidad de cada cinta de Aurora Glass (la banda blanca se atenúa para no deslumbrar) y velo de legibilidad. */
+internal val RibbonBandAlphas = floatArrayOf(.30f, .55f, .80f, .90f)
+internal const val RibbonVeilTopAlpha = .50f
+internal const val RibbonVeilBottomAlpha = .30f
+
+/**
+ * Aurora Glass: cintas de luz en diagonal a 32° con bordes suaves y ondulación lenta mientras suena la música,
+ * dibujadas en una imagen pequeña (~1/6 de resolución) y cubiertas por un velo vertical para que el texto sea legible.
+ */
+private class RibbonFieldCache(colors: List<Color>) {
+    private val w = 128
+    private val h = 72
+    private val img = ImageBitmap(w, h)
+    private val canvas = androidx.compose.ui.graphics.Canvas(img)
+    private val paint = androidx.compose.ui.graphics.Paint().apply { blendMode = BlendMode.Src }
+    private var lastT = Float.NaN
+
+    private val stopColors: List<Color> = if (colors.size >= 4) {
+        val b = colors.take(4).mapIndexed { i, col -> col.copy(alpha = RibbonBandAlphas[i]) }
+        listOf(b[0], b[0], b[1], b[1], b[2], b[2], b[3], b[3])
+    } else emptyList()
+
+    // Posiciones del degradado original (blanco hasta 33 %, celeste 38–58 %, ultramar 59–80 %, iris 80–100 %), con los bordes suavizados.
+    private val stops = listOf(0f, .31f, .37f, .56f, .61f, .78f, .83f, 1f)
+
+    fun image(t: Float): ImageBitmap? {
+        if (stopColors.isEmpty()) return null
+        if (lastT.isNaN() || abs(t - lastT) >= 1f / 24f) {
+            val reloj = 20.75f + t * 1.2f
+            for (row in 0 until h) {
+                val cross = row / (h - 1f)
+                val offset = (14f / 100f) * .35f * sin(cross * 2.4f * 2f * PI.toFloat() + reloj)
+                val startX = offset * w
+                val endX = (1f + offset) * w
+                paint.shader = LinearGradientShader(Offset(startX, 0f), Offset(endX, 0f), stopColors, stops)
+                canvas.drawRect(0f, row.toFloat(), w.toFloat(), row + 1f, paint)
+            }
+            lastT = t
+        }
+        return img
+    }
+}
+
+private fun DrawScope.ribbonField(bg: Color, t: Float, cache: RibbonFieldCache) {
+    drawRect(bg)
+    val img = cache.image(t) ?: return
+    val angle = 32f
+    val rad = (angle * PI / 180f).toFloat()
+    val cosA = cos(rad)
+    val sinA = sin(rad)
+    val diagW = size.width * cosA + size.height * sinA
+    val diagH = size.width * sinA + size.height * cosA
+    rotate(angle, center) {
+        translate(center.x - diagW / 2f - 1f, center.y - diagH / 2f - 1f) {
+            drawImage(
+                img,
+                dstSize = IntSize((diagW + 2f).roundToInt().coerceAtLeast(1), (diagH + 2f).roundToInt().coerceAtLeast(1)),
+                filterQuality = FilterQuality.Medium,
+            )
+        }
+    }
+    drawRect(Brush.verticalGradient(listOf(bg.copy(alpha = RibbonVeilTopAlpha), bg.copy(alpha = RibbonVeilBottomAlpha))))
+}
 
 private fun DrawScope.blob(color: Color, center: Offset, radius: Float, alpha: Float) = drawCircle(
     Brush.radialGradient(

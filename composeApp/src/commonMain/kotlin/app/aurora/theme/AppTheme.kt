@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 
 /** Los temas visuales (files/TEMAS_VIDEO_ESCRITORIO.md §4 y las maquetas de files/). */
-enum class ThemeId { AURORA, POSTER, PETALO, SEDA, CARBONO, ESTADIO, BRUMA, CASETE, ACUARELA, BOSQUE, GRAFITO, ROCKOLA, ALBA, SERENO, LIMA, BOREAL }
+enum class ThemeId { AURORA, GLASS, POSTER, PETALO, SEDA, CARBONO, ESTADIO, BRUMA, CASETE, ACUARELA, BOSQUE, GRAFITO, ROCKOLA, ALBA, LIMA, BOREAL }
 
 enum class TitleCase { NORMAL, LOWER, UPPER }
 
@@ -38,10 +38,12 @@ enum class BackdropStyle {
     NONE,
     /** Rockola: franja de cuadros encima de las pestañas y una estrella. */
     CHECKER_BAND,
-    /** Alba y Sereno: colores suaves separados por una curva de luz. */
+    /** Alba: colores suaves separados por una curva de luz. */
     LIGHT_CURVE,
     /** Lima y Boreal: degradado de arriba abajo. */
     VERTICAL_GRADIENT,
+    /** Aurora Glass: cintas de luz en diagonal que ondulan mientras suena la música. */
+    RIBBON_FIELD,
 }
 
 /** Controles de reproducción: botones del tema o teclas de grabadora (Casete). */
@@ -161,6 +163,18 @@ data class ThemeFonts(
     val italicDisplay: Boolean = false,
 )
 
+/** Receta de cristal (Aurora Glass). `null` en los demás temas: sus superficies no cambian. */
+@Immutable
+data class GlassStyle(
+    val fill: Color,
+    val border: Color,
+    val highlight: Color,
+    val shadow: Color,
+    val blurRadius: Dp,
+    val saturation: Float,
+    val fallbackFill: Color,
+)
+
 @Immutable
 data class AppTheme(
     val id: ThemeId,
@@ -197,7 +211,10 @@ data class AppTheme(
     val accentHeadings: Boolean = false,
     /**
      * Colores del fondo en [BackdropStyle.LIGHT_CURVE] (arriba izquierda, arriba derecha, sobre la curva, bajo la curva y
-     * abajo izquierda) y [BackdropStyle.VERTICAL_GRADIENT] (de arriba abajo). El texto va encima: ThemesTest revisa el contraste.
+     * abajo izquierda), [BackdropStyle.VERTICAL_GRADIENT] (de arriba abajo) y [BackdropStyle.RIBBON_FIELD] (cintas de luz).
+     * El texto va encima: ThemesTest revisa el contraste.
      */
     val backdropColors: List<Color> = emptyList(),
+    /** Receta de cristal (Aurora Glass). `null` en los demás temas: sus superficies no cambian. */
+    val glass: GlassStyle? = null,
 )

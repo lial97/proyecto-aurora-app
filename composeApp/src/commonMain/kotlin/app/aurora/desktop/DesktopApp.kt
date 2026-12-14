@@ -1,5 +1,7 @@
 package app.aurora.desktop
 
+import app.aurora.components.glassPanel
+import app.aurora.components.hazeContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -228,7 +230,7 @@ fun DesktopApp(state: AppState, lib: LibraryState, playback: PlaybackState) {
                                     (fadeIn(tween(400, easing = AuroraMotion.Ease)) + slideInVertically(tween(400)) { 24 })
                                         .togetherWith(fadeOut(tween(150)))
                                 },
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                modifier = Modifier.weight(1f).fillMaxWidth().hazeContent(),
                             ) { view ->
                                 when (view) {
                                     DView.Home -> DesktopHome(state, lib, playlists, playback, nav)
@@ -266,7 +268,7 @@ fun DesktopApp(state: AppState, lib: LibraryState, playback: PlaybackState) {
                     }
                     if (docked) {
                         Box(Modifier.width(separatorWidth()).fillMaxHeight().background(separatorColor()))
-                        RightPanel(state, playback, nav, togglePanel, Modifier.background(Ui.colors.sideBg), videos, panelWidth, tall)
+                        RightPanel(state, playback, nav, togglePanel, if (Ui.theme.glass != null) Modifier.glassPanel(androidx.compose.ui.graphics.RectangleShape, blur = true, shadow = false, fill = Ui.colors.sideBg) else Modifier.background(Ui.colors.sideBg), videos, panelWidth, tall)
                     }
                 }
                 Box(Modifier.fillMaxWidth().height(separatorWidth()).background(separatorColor()))

@@ -167,10 +167,11 @@ fun widgetStyle(s: WidgetSnapshot): WidgetStyle {
             play = c(0xFF2B2748), playInk = c(0xFFFFFFFF), track = c(0x292B2748), divider = c(0x1F2B2748),
             corner = 26.dp, coverShape = CoverShape.ROUNDED, coverRadius = 18.dp, font = FontFamily("sans-serif-medium"),
         )
-        "SERENO" -> WidgetStyle(
-            key = "sereno", background = c(0xFFD3E5FF), ink = c(0xFF26304E), muted = c(0xFF445070), accent = c(0xFF0F5560),
-            play = c(0xFF0F5560), playInk = c(0xFFFFFFFF), track = c(0x2626304E), divider = c(0x1F26304E),
-            corner = 28.dp, coverShape = CoverShape.ROUNDED, coverRadius = 24.dp,
+        "GLASS" -> WidgetStyle(
+            key = "glass", background = c(0xFF101A36), border = c(0x29FFFFFF), borderWidth = 1.dp,
+            ink = c(0xFFF4F7FF), muted = c(0xADFFFFFF), accent = c(0xFF9CC8FF),
+            play = c(0xFFFFFFFF), playInk = c(0xFF1B2350), track = c(0x2EFFFFFF), divider = c(0x1FF4F7FF),
+            corner = 24.dp, coverShape = CoverShape.ROUNDED, coverRadius = 16.dp, font = FontFamily("sans-serif-medium"),
         )
         "LIMA" -> WidgetStyle(
             key = "lima", background = c(0xFF00302E), ink = c(0xFFF6FFE0), muted = c(0xFFC6E3CB), accent = c(0xFFC3F74C),

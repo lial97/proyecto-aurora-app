@@ -76,6 +76,8 @@ import app.aurora.theme.title
 /** Superficie del tema (tarjetas, chips, cajas): color de superficie + borde. */
 @Composable
 fun Modifier.surface(shape: Shape = Ui.shapes.card, color: Color = Ui.colors.surface): Modifier {
+    // Aurora Glass: cristal sin desenfoque en vivo (las tarjetas están dentro de listas que se desplazan).
+    if (Ui.theme.glass != null) return glassPanel(shape, blur = false, shadow = false, fill = color.takeIf { it != Ui.colors.surface })
     val bw = Ui.shapes.borderWidth
     return clip(shape).then(opaqueBase(color)).background(color).border(if (bw > 0.dp) bw * .85f else 1.dp, Ui.colors.surfaceBorder, shape)
 }
@@ -91,6 +93,7 @@ fun opaqueBase(color: Color): Modifier =
 
 private val SeeThroughBackdrops = setOf(
     app.aurora.theme.BackdropStyle.AURORA_LIGHTS, app.aurora.theme.BackdropStyle.LIGHT_CURVE, app.aurora.theme.BackdropStyle.VERTICAL_GRADIENT,
+    app.aurora.theme.BackdropStyle.RIBBON_FIELD,
 )
 
 /** Clic con escala de pulsación (.9 en íconos, .92 en el principal; spec §7) y realce al pasar el cursor. */
@@ -254,6 +257,8 @@ fun ProgressBar(
     barHeight: Dp = Ui.theme.progressHeight.dp.let { if (Ui.isDesktop) minOf(it, 8.dp) else it },
     /** Si no es `null`, la parte ya escuchada es una onda que avanza mientras suena y queda recta en pausa. */
     wavePlaying: Boolean? = null,
+    /** Tempo de la canción en pulsos por minuto, para mover la onda a su ritmo (`null` = ritmo fijo). */
+    bpm: Int? = null,
 ) {
     val c = Ui.colors
     val square = Ui.shapes.playButton == RectangleShape || Ui.theme.id == ThemeId.CARBONO
@@ -277,6 +282,10 @@ fun ProgressBar(
     // La fase solo corre mientras la onda se ve (en pausa la amplitud es 0 y no hace falta redibujar).
     // Se lee al dibujar: la onda avanza sin recomponer la barra.
     val waveClock = rememberAnimationSeconds(wavy && amplitude > 0f)
+    // Velocidad suavizada entre canciones; se lee al dibujar para no recomponer cada fotograma.
+    val waveSpeed = animateFloatAsState(waveCyclesPerSecond(bpm), tween(600))
+    // Último reloj [0] y fase acumulada [1] sin State: evita recomponer y mantiene la fase continua al cambiar de BPM.
+    val wavePhase = remember { FloatArray(2) }
     fun at(x: Float, width: Int) = (x / width).coerceIn(0f, 1f)
     fun seek(f: Float) {
         if (durationSec > 0) onSeek((f * durationSec).toInt())
@@ -307,7 +316,12 @@ fun ProgressBar(
         val r = if (square) CornerRadius.Zero else CornerRadius(h)
         val w = size.width * (dragFraction ?: animated.value)
         if (wavy && amplitude > 0f) {
-            val phase = waveClock.value / 1.6f % 1f
+            val clock = waveClock.value
+            val rawDt = clock - wavePhase[0]
+            val dt = if (rawDt < 0f || rawDt > 0.5f) 0f else rawDt
+            wavePhase[0] = clock
+            val phase = (wavePhase[1] + dt * waveSpeed.value) % 1f
+            wavePhase[1] = phase
             drawWave(w, h, amplitude, phase, Brush.horizontalGradient(c.fill, endX = w.coerceAtLeast(1f)), c.track, square)
             // Marca vertical en la posición, como la de Android.
             val tw = 4.dp.toPx(); val th = 16.dp.toPx()
@@ -345,6 +359,15 @@ private fun DrawScope.drawWave(w: Float, stroke: Float, amplitude: Float, phase:
         }
     }
     drawPath(path, played, style = Stroke(width = stroke, cap = cap, join = StrokeJoin.Round))
+}
+
+/** Olas por segundo de la barra: una ola cada 2 pulsos. Sin BPM, el ritmo de siempre (una ola cada 1.6 s). */
+fun waveCyclesPerSecond(bpm: Int?): Float {
+    if (bpm == null || bpm <= 0) return 1f / 1.6f
+    var b = bpm.toFloat()
+    while (b < 70f) b *= 2f
+    while (b > 140f) b /= 2f
+    return b / 120f
 }
 
 /**

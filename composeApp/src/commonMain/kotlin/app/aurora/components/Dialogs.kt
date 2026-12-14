@@ -168,6 +168,15 @@ fun DialogHost(
                     BasicText("Las canciones no se borran de tu dispositivo, solo la lista.", style = Ui.type.rowSubtitle)
                     Buttons(dismiss, "Borrar") { state.deletePlaylist(dlg.playlist); dismiss() }
                 }
+                is AppDialog.DeleteTrack -> Card {
+                    Title("¿Eliminar \"${dlg.track.title}\"?", maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    BasicText(
+                        if (state.platform.isDesktop) "El archivo se moverá a la papelera."
+                        else "Se borrará el archivo de tu dispositivo. No se puede deshacer.",
+                        style = Ui.type.rowSubtitle,
+                    )
+                    Buttons(dismiss, "Eliminar") { state.deleteTrack(dlg.track); dismiss() }
+                }
                 is AppDialog.PlaylistMenu -> Card {
                     val p = state.latest(dlg.playlist) ?: dlg.playlist
                     val list = state.tracksOf(p, tracks)
@@ -291,9 +300,10 @@ private fun BoxScope.Card(width: androidx.compose.ui.unit.Dp = 440.dp, maxHeight
         Modifier
             .then(if (desk) Modifier.width(width) else Modifier.fillMaxWidth())
             .heightIn(max = maxHeight)
-            .shadow(30.dp, shape)
-            .background(c.background, shape)
-            .background(c.raised, shape)
+            .then(
+                if (Ui.theme.glass != null) Modifier.glassPanel(shape, blur = true, fill = c.raised)
+                else Modifier.shadow(30.dp, shape).background(c.background, shape).background(c.raised, shape),
+            )
             .clickable(remember { MutableInteractionSource() }, null) {} // no cierra al tocar dentro
             .navigationBarsPadding()
             .padding(20.dp)
@@ -305,7 +315,8 @@ private fun BoxScope.Card(width: androidx.compose.ui.unit.Dp = 440.dp, maxHeight
 }
 
 @Composable
-private fun Title(text: String) = BasicText(Ui.theme.title(text), style = Ui.type.h2.copy(color = Ui.colors.ink), modifier = Modifier.padding(bottom = 10.dp))
+private fun Title(text: String, maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip) =
+    BasicText(Ui.theme.title(text), style = Ui.type.h2.copy(color = Ui.colors.ink), maxLines = maxLines, overflow = overflow, modifier = Modifier.padding(bottom = 10.dp))
 
 @Composable
 private fun Option(icon: AuroraIcon, label: String, tint: Color = Ui.colors.ink, compact: Boolean = false, onClick: () -> Unit) {
@@ -355,6 +366,10 @@ private fun TrackOptions(state: AppState, d: AppDialog.TrackMenu, dismiss: () ->
         Option(AuroraIcon.Edit, "Editar datos…", compact = compact) { state.dialog = AppDialog.EditTrack(t) }
     }
     if (desk && t.filePath != null) Option(AuroraIcon.Folder, "Mostrar en la carpeta", compact = compact) { state.revealInFolder(t); dismiss() }
+    if (t.filePath != null && state.platform.media.canDelete) {
+        sep()
+        Option(AuroraIcon.Trash, "Eliminar del dispositivo", Ui.colors.accent, compact = compact) { state.dialog = AppDialog.DeleteTrack(t) }
+    }
 }
 
 /** Hoja de opciones de una canción (spec §2.6), desde ⋯ o en el móvil. */
@@ -380,11 +395,12 @@ private fun ContextMenu(state: AppState, d: AppDialog.TrackMenu, dismiss: () -> 
     val shape = Ui.shapes.card
     Column(
         Modifier.width(270.dp)
-            .shadow(24.dp, shape)
-            .background(c.background, shape)
-            .background(c.raised, shape)
-            .border(1.dp, c.surfaceBorder, shape)
+            .then(
+                if (Ui.theme.glass != null) Modifier.glassPanel(shape, blur = true, fill = c.raised)
+                else Modifier.shadow(24.dp, shape).background(c.background, shape).background(c.raised, shape).border(1.dp, c.surfaceBorder, shape),
+            )
             .clickable(remember { MutableInteractionSource() }, null) {}
+            .verticalScroll(rememberScrollState())
             .padding(vertical = 6.dp),
     ) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {

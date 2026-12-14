@@ -50,6 +50,9 @@ kotlin {
             implementation(libs.compose.backhandler)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.datetime)
+            // Desenfoque en vivo de los paneles de cristal (tema Aurora Glass).
+            implementation(libs.haze)
+            implementation(libs.haze.blur)
             // Solo el lector de JSON (JsonElement): no hace falta el plugin de serialización.
             implementation(libs.kotlinx.serialization.json)
         }

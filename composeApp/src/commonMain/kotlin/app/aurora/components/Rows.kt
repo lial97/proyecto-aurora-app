@@ -1,5 +1,6 @@
 package app.aurora.components
 
+import app.aurora.components.glassPanel
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -150,11 +151,15 @@ fun MiniPlayer(
                 } else Modifier
             )
             .pressable("Abrir reproductor", .98f, onClick = onOpen)
-            .then(if (soft) Modifier.shadow(14.dp, shape, ambientColor = Color(0x22000000), spotColor = Color(0x22000000)) else Modifier)
-            .clip(shape)
-            .background(c.background)
-            .background(c.raised)
-            .border(if (Ui.shapes.borderWidth > 0.dp) 2.5.dp else 1.dp, c.surfaceBorder, shape),
+            .then(
+                if (Ui.theme.glass != null) Modifier.glassPanel(shape, blur = false, shadow = false)
+                else Modifier
+                    .then(if (soft) Modifier.shadow(14.dp, shape, ambientColor = Color(0x22000000), spotColor = Color(0x22000000)) else Modifier)
+                    .clip(shape)
+                    .background(c.background)
+                    .background(c.raised)
+                    .border(if (Ui.shapes.borderWidth > 0.dp) 2.5.dp else 1.dp, c.surfaceBorder, shape),
+            ),
     ) {
         Row(Modifier.padding(horizontal = 10.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
             Artwork(track, AuroraDimens.CoverXs)
@@ -186,7 +191,8 @@ enum class Tab(val label: String, val icon: AuroraIcon) {
 fun TabBar(selected: Tab?, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     val c = Ui.colors
     val theme = Ui.theme
-    Column(modifier.fillMaxWidth().background(c.background).background(c.barBg)) {
+    // Aurora Glass: sin fondo propio, el cristal lo pone el bloque de abajo (mini reproductor y pestañas juntos).
+    Column(modifier.fillMaxWidth().then(if (theme.glass != null) Modifier else Modifier.background(c.background).background(c.barBg))) {
         // Rockola: franja de cuadros negro y crema justo encima de las pestañas.
         if (theme.backdrop == app.aurora.theme.BackdropStyle.CHECKER_BAND) CheckerBand(8.dp)
         if (Ui.shapes.borderWidth > 0.dp) Box(Modifier.fillMaxWidth().height(3.dp).background(c.ink))

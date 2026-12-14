@@ -353,6 +353,7 @@ Cámbialo en **Ajustes** → **Apariencia** → **Tema**.
 | Tema | Estilo |
 |---|---|
 | **Aurora** | Cambia con cada canción (el original). |
+| **Aurora Glass** | Cristal sobre cintas de luz (cintas en diagonal que ondulan). |
 | **Póster** | Gráfico y directo. |
 | **Pétalo** | Suave, rosas y lilas. |
 | **Seda** | Ciruela y dorado. |
@@ -365,7 +366,6 @@ Cámbialo en **Ajustes** → **Apariencia** → **Tema**.
 | **Grafito** | Oscuro neutro y nítido. |
 | **Rockola** | Cereza, menta y vinilo (con un disco que gira). |
 | **Alba** | Durazno, lila y azul (con una curva de luz). |
-| **Sereno** | Cielo, lila y menta (con una curva de luz). |
 | **Lima** | Verde profundo y lima. |
 | **Boreal** | Violeta y luces del norte. |
 

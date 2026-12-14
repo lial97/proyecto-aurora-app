@@ -34,6 +34,40 @@ object Themes {
         playDecoration = PlayDecoration.GLOW,
     )
 
+    private val glassBg = Color(0xFF0B1220)
+    val glass = AppTheme(
+        id = ThemeId.GLASS, displayName = "Aurora Glass",
+        description = "Cristal sobre cintas de luz",
+        colors = ThemeColors(
+            background = glassBg, surface = White.copy(alpha = .08f), surfaceBorder = White.copy(alpha = .16f),
+            ink = Color(0xFFF4F7FF), mute = White.copy(alpha = .80f),
+            accent = Color(0xFFC4DEFF), onAccent = glassBg,
+            playBg = White, playInk = Color(0xFF1B2350), track = White.copy(alpha = .18f),
+            fill = listOf(Color(0xFF78B8F9), Color(0xFF5667FF), Color(0xFF8F7BFF)),
+            chipOn = White.copy(alpha = .92f), chipOnInk = glassBg, lyricOn = Color(0xFFD4E6FF),
+            sideBg = White.copy(alpha = .06f), barBg = glassBg.copy(alpha = .55f), raised = Color(0xFF1A2238).copy(alpha = .72f),
+            isDark = true,
+        ),
+        shapes = ThemeShapes(RoundedCornerShape(24.dp), RoundedCornerShape(28.dp), RoundedCornerShape(12.dp), CircleShape, Pill, 0.dp),
+        fonts = ThemeFonts(FontKey.MANROPE, FontKey.INTER, displayWeight = 700, headingWeight = 600),
+        scale = TypeScale(h1 = 34f, h1Desktop = 48f, h2 = 20f, h2Desktop = 22f, playerTitle = 28f, panelTitle = 24f,
+            nowPlayingTitle = 40f, lyric = 25f, lyricDesktop = 36f, h1LetterSpacing = -.02f),
+        titleCase = TitleCase.NORMAL, upperLabels = false, accentArtist = false,
+        hero = HeroStyle.DEEP_SHADOW, backdrop = BackdropStyle.RIBBON_FIELD, playerPanel = PlayerPanel.GLASS_OVERLAP,
+        showTechBadges = false, centeredPlayerText = false, leftAlignedHero = false, dynamicColor = false, progressHeight = 4f,
+        playDecoration = PlayDecoration.NONE,
+        backdropColors = listOf(White, Color(0xFF78B8F9), Color(0xFF5667FF), Color(0xFF4D2FF9)),
+        glass = GlassStyle(
+            fill = White.copy(alpha = .08f),
+            border = White.copy(alpha = .16f),
+            highlight = White.copy(alpha = .30f),
+            shadow = Color.Black.copy(alpha = .35f),
+            blurRadius = 22.dp,
+            saturation = 1.7f,
+            fallbackFill = glassBg.copy(alpha = .78f),
+        ),
+    )
+
     private val posterBlue = Color(0xFF1F2BFF)
     private val posterBg = Color(0xFFEDEBFF)
     val poster = AppTheme(
@@ -302,29 +336,6 @@ object Themes {
         backdropColors = listOf(Color(0xFFFFE6D9), Color(0xFFFFC3DD), Color(0xFFE7D6FF), Color(0xFF8EB7FF), Color(0xFFC6CFFF)),
     )
 
-    private val mistInk = Color(0xFF26304E)
-    private val mistTeal = Color(0xFF0F5560)
-    val sereno = AppTheme(
-        id = ThemeId.SERENO, displayName = "Sereno",
-        description = "Cielo, lila y menta",
-        colors = ThemeColors(
-            background = Color(0xFFF3F7FD), surface = White.copy(alpha = .5f), surfaceBorder = mistInk.copy(alpha = .13f),
-            ink = mistInk, mute = Color(0xFF445070), accent = mistTeal, onAccent = White,
-            playBg = mistTeal, playInk = White, track = mistInk.copy(alpha = .15f),
-            fill = listOf(Color(0xFF7C8FE8), Color(0xFF2E8C93)),
-            chipOn = mistTeal, chipOnInk = White, lyricOn = mistTeal,
-            sideBg = White.copy(alpha = .38f), barBg = Color(0xFFF3F7FD), raised = Color(0xFFF8FBFF), isDark = false,
-        ),
-        shapes = ThemeShapes(RoundedCornerShape(26.dp), RoundedCornerShape(44.dp), RoundedCornerShape(16.dp), RoundedCornerShape(38), Pill, 0.dp),
-        fonts = ThemeFonts(FontKey.QUICKSAND, FontKey.NUNITO, displayWeight = 700, headingWeight = 700),
-        scale = TypeScale(h1 = 31f, h1Desktop = 43f, h2 = 19f, h2Desktop = 21f, playerTitle = 26f, panelTitle = 22f,
-            nowPlayingTitle = 36f, lyric = 24f, lyricDesktop = 34f),
-        titleCase = TitleCase.NORMAL, upperLabels = false, accentArtist = false,
-        hero = HeroStyle.SOFT_SHADOW, backdrop = BackdropStyle.LIGHT_CURVE, playerPanel = PlayerPanel.PLAIN,
-        showTechBadges = false, centeredPlayerText = true, leftAlignedHero = false, dynamicColor = false, progressHeight = 6f,
-        backdropColors = listOf(Color(0xFFE6E9F0), Color(0xFFA6CBFF), Color(0xFFD8C5FF), Color(0xFFB9D8FF), Color(0xFFD8F8E7)),
-    )
-
     private val pine = Color(0xFF00302E)
     private val lime = Color(0xFFC3F74C)
     val lima = AppTheme(
@@ -372,10 +383,14 @@ object Themes {
     )
 
     val all: List<AppTheme> = listOf(
-        aurora, poster, petalo, seda, carbono, estadio, bruma, casete, acuarela, bosque, grafito, rockola, alba, sereno, lima, boreal,
+        aurora, glass, poster, petalo, seda, carbono, estadio, bruma, casete, acuarela, bosque, grafito, rockola, alba, lima, boreal,
     )
 
     fun byId(id: ThemeId): AppTheme = all.first { it.id == id }
 
-    fun byKey(key: String?): AppTheme = all.firstOrNull { it.id.name == key } ?: aurora
+    fun byKey(key: String?): AppTheme = when (key) {
+        // Sereno se retiró al entrar Aurora Glass; quienes lo tenían pasan a Alba (el más parecido).
+        "SERENO" -> alba
+        else -> all.firstOrNull { it.id.name == key } ?: aurora
+    }
 }

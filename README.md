@@ -8,7 +8,7 @@ depende del tempo y el color de énfasis sale de la portada.
 
 ![](docs/capturas/escritorio-inicio.jpg)
 
-**Los 16 temas** — Aurora, Póster, Pétalo, Seda, Carbono, Estadio, Bruma, Casete, Acuarela, Bosque, Grafito, Rockola, Alba, Sereno, Lima y Boreal
+**Los 16 temas** — Aurora, Aurora Glass, Póster, Pétalo, Seda, Carbono, Estadio, Bruma, Casete, Acuarela, Bosque, Grafito, Rockola, Alba, Lima y Boreal
 
 ![](docs/capturas/escritorio-12-temas.jpg)
 ![](docs/capturas/movil-12-temas.jpg)

@@ -37,6 +37,8 @@ sealed interface AppDialog {
     ) : AppDialog
     /** Ventana con todos los datos de la pista. */
     data class TrackDetails(val track: Track) : AppDialog
+    /** Confirmar antes de borrar el archivo de una pista. */
+    data class DeleteTrack(val track: Track) : AppDialog
     /** Editar título, artista, álbum, año y género. */
     data class EditTrack(val track: Track) : AppDialog
     /** Corregir datos con MusicBrainz (F5). */
@@ -691,6 +693,29 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
     fun addToQueue(track: Track) { player.enqueue(track, next = false); show("Añadida a la cola") }
     fun revealInFolder(track: Track) {
         scope.launch { if (!platform.media.revealInFolder(track)) show("No se pudo abrir la carpeta") }
+    }
+
+    /** Borra el archivo y lo quita de la biblioteca, las listas y la cola. */
+    fun deleteTrack(track: Track) {
+        val playback = player.state.value
+        if (playback.current?.id == track.id) {
+            if (playback.queue.size > 1) player.next() else player.close()
+        }
+        scope.launch {
+            if (!platform.media.deleteFile(track)) {
+                val noWrite = platform.media.foldersWithoutWrite(settings.folders.value + settings.videoFolders.value)
+                show(if (noWrite.isNotEmpty()) "Falta permiso de escritura en esa carpeta" else "No se pudo eliminar el archivo")
+                return@launch
+            }
+            library.removeTrack(track.id)
+            lists.playlists.value.filter { track.id in it.trackIds }.forEach { lists.remove(it.id, track.id) }
+            if (track.id in lists.liked.value) lists.toggleLike(track.id)
+            userPlaylists = lists.playlists.value
+            liked = lists.liked.value
+            val queueState = player.state.value
+            queueState.queue.indices.firstOrNull { it != queueState.index && queueState.queue[it].id == track.id }?.let(player::removeFromQueue)
+            show("Eliminada: ${track.title}")
+        }
     }
 
     fun setFullscreen(on: Boolean) {

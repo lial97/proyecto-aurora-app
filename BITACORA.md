@@ -11,6 +11,51 @@ Formato de cada entrada:
 **Pendiente:** lo que queda abierto (opcional).
 ```
 
+## 2026-12-14 — Tema Aurora Glass (cristal líquido); se quita Sereno
+**Qué:**
+- **Aurora Glass:** tema oscuro de cristal líquido.
+  - Fondo azul noche (`#0B1220`) con cintas de luz en diagonal (blanco, celeste, ultramar e iris, del degradado "Ribbon Field"). Las cintas ondulan solo mientras suena la música y quedan quietas con "Reducir movimiento". Se dibujan en una imagen de 128×72 que se renueva hasta 24 veces por segundo.
+  - Encima del fondo, una capa oscura para que el texto se lea.
+  - Énfasis `#C4DEFF` y texto secundario blanco al 80 %: pasan el contraste AA sobre todas las bandas.
+  - Letra: Manrope para títulos e Inter para el texto.
+- **Cristal** (`components/Glass.kt`, Haze 2.2.0): receta de Pandora (relleno blanco al 8 %, brillo de 1 dp arriba, borde blanco al 16 % y sombra).
+  - Las tarjetas y chips van sin desenfoque en vivo, por rendimiento.
+  - Desenfocan el fondo y el contenido: el bloque de mini reproductor y pestañas (un solo panel), hojas y diálogos, el panel del reproductor y, en escritorio, el lateral, el panel derecho y la barra de reproducción.
+  - En Android 11 o menos, relleno opaco.
+  - Los demás temas no cambian: se comprobó con capturas de Alba y Aurora antes y después.
+- **Sereno eliminado** (se parecía demasiado a Alba). Quien lo tenía abre en Alba. También se cambió en el widget, la web, el README, el manual y la arquitectura. Siguen siendo 16 temas.
+
+**Cómo se hizo:**
+- El diseño y el plan son de Claude.
+- Antigravity hizo el tema, el fondo y el retiro de Sereno.
+- Claude corrigió las cintas: usó las posiciones del degradado original, porque se veían como un degradado liso, y ajustó el contraste.
+- El cristal en toda la interfaz lo hizo Claude: Antigravity se quedó sin cuota (se renueva en unos 7 días).
+
+**Archivos:** `theme/AppTheme.kt`, `theme/Themes.kt`, `components/Backdrop.kt`, `components/Glass.kt` (nuevo, con sus versiones por plataforma), `components/Controls.kt`, `components/Rows.kt`, `components/Dialogs.kt`, `MobileApp.kt`, `desktop/DesktopApp.kt`, `desktop/Chrome.kt`, `screens/PlayerScreen.kt`, `screens/LibraryScreen.kt`, `screens/PlaylistSelector.kt`, `screens/SettingsScreen.kt`, `widget/WidgetTheme.kt`, `ThemesTest.kt`, `web/index.html` y la documentación.
+**Pendiente:**
+- probar en el A35;
+- medir el consumo con `scripts/medir-android.sh cpu`, comparado con el tema Aurora;
+- iOS no compila desde antes por usos de `replaceAll` y `merge` de Java; no tiene que ver con este cambio.
+
+## 2026-12-14 — La onda de la barra de progreso sigue el BPM de la canción
+**Qué:** la onda de la parte escuchada (reproductor del celular) avanza al tempo de la canción: una ola cada 2 pulsos. El BPM se lleva al rango 70–140 (el análisis a veces da el doble o la mitad del real). Sin BPM sigue como antes, una ola cada 1.6 s. La fase se acumula y la velocidad cambia suave (600 ms), así la onda no salta al cambiar de canción. El BPM sale de la biblioteca y se actualiza a medida que se analiza el tempo.
+**Cómo se hizo:** lo hizo Antigravity (agy) en un worktree y Claude lo revisó sin cambios.
+**Archivos:** `components/Controls.kt` (`waveCyclesPerSecond`, `ProgressBar(bpm)`), `screens/PlayerScreen.kt`, `WaveCyclesTest.kt` (nuevo), `WaveProgressTest.kt`.
+
+## 2026-12-14 — Versión 0.5.3: eliminar archivos, velocidad del video y doble toque (experimento con agentes)
+**Qué:**
+- **Eliminar del dispositivo** al final del menú ⋯ de canciones y videos, con confirmación. En Android borra con SAF (solo en carpetas con permiso de escritura) y en el PC manda el archivo a la papelera. También borra el `.lrc` de al lado y quita la pista de la biblioteca guardada, las listas, Me gusta y la cola. Si estaba sonando, pasa a la siguiente.
+- **Velocidad del video:** botón "1x" (1 → 1.25 → 1.5 → 2) en el cuadro de video y en pantalla completa. Solo aparece con video. Al sonar una canción vuelve a 1x. Media3 usa `setPlaybackSpeed` y VLC usa `setRate`, que se vuelve a aplicar con cada archivo.
+- **Doble toque** a la izquierda o a la derecha para saltar ±10 s, ahora también en el cuadro de video normal (celular y PC). El aviso "±10 s" se comparte (`SkipBadge`).
+**Cómo se hizo:** experimento con agentes externos, cada uno en su git worktree:
+- Codex hizo la lógica de borrado y la parte de video.
+- Antigravity hizo la opción del menú y la confirmación.
+- Cursor no se pudo usar: aquí `cursor-agent` es Grok y no tenía sesión.
+
+Claude revisó y corrigió: la prueba de biblioteca de Codex, imports que Codex borró y se usaban, el área táctil del botón de velocidad y el botón visible sin video.
+**Archivos:** `Platform.kt`, `AndroidPlatform.kt`, `DesktopMediaSource.kt`, `LibraryRepository.kt`, `AppState.kt`, `Dialogs.kt`, `Video.kt`, `FullscreenVideo.kt`, `MediaEngine.kt`, `PlayerController.kt`, `DefaultPlayerController.kt`, `Media3Engine.kt`, `VlcEngine.kt`. Pruebas: `LibraryRemoveTrackTest`, `ContextMenuTest` (con capturas usando `AURORA_SHOTS`), `VideoSpeedTest` y `DefaultPlayerControllerTest`.
+**Pendiente:** probar en el A35: borrar un audio y un video de prueba, las velocidades y el doble toque.
+
 ## 2026-12-03 — Versión 0.5.2 publicada: Linux, Android y paquete para compilar en Windows
 **Qué:** `aurora.version=0.5.2`, `versionCode=6`. AppImage, .deb y APK en `AURORA-APP/`; el AppImage quedó como la Aurora de este PC. `dist/Aurora-0.5.2-codigo-windows.zip` trae el código para armar el .exe en Windows con `build-windows.bat`.
 **Pruebas:** el código del paquete compila desde cero sin SDK de Android (en Linux). Enlace y huella de VLC 3.0.24 vigentes.

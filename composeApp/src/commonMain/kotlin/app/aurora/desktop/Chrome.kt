@@ -1,5 +1,6 @@
 package app.aurora.desktop
 
+import app.aurora.components.glassPanel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -88,7 +89,8 @@ fun Sidebar(state: AppState, nav: DesktopNav, playlists: List<Playlist>, compact
     val theme = Ui.theme
     Column(
         Modifier.width(if (compact) DesktopDimens.SidebarCompact else DesktopDimens.Sidebar).fillMaxHeight()
-            .background(c.sideBg).padding(horizontal = 12.dp, vertical = 18.dp),
+            .then(if (theme.glass != null) Modifier.glassPanel(androidx.compose.ui.graphics.RectangleShape, blur = true, shadow = false, fill = c.sideBg) else Modifier.background(c.sideBg))
+            .padding(horizontal = 12.dp, vertical = 18.dp),
     ) {
         Row(Modifier.padding(start = if (compact) 9.dp else 10.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             app.aurora.components.AuroraLogo(30.dp)
@@ -178,7 +180,8 @@ fun PlayerBar(state: AppState, playback: PlaybackState, nav: DesktopNav, onToggl
     val track = playback.current
     val duration = playback.durationSec.takeIf { it > 0 } ?: track?.durationSec ?: 0
     Row(
-        Modifier.fillMaxWidth().height(DesktopDimens.PlayerBar).background(c.background).background(c.barBg)
+        Modifier.fillMaxWidth().height(DesktopDimens.PlayerBar)
+            .then(if (Ui.theme.glass != null) Modifier.glassPanel(androidx.compose.ui.graphics.RectangleShape, blur = true, shadow = false, fill = c.barBg) else Modifier.background(c.background).background(c.barBg))
             // Rockola: franja de cuadros en el borde superior de la barra.
             .then(if (Ui.theme.backdrop == app.aurora.theme.BackdropStyle.CHECKER_BAND) Modifier.drawBehind { drawChecker(c.ink, 8.dp.toPx()) } else Modifier)
             .padding(horizontal = 18.dp),

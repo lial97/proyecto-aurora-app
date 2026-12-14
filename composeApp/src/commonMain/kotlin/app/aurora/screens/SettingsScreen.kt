@@ -867,8 +867,22 @@ internal fun ThemePreview(theme: AppTheme, selected: Boolean, modifier: Modifier
         AppThemeProvider(theme, palette, Ui.formFactor) {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides fixed) {
                 val c = Ui.colors
-                Column(Modifier.padding(3.dp).fillMaxSize().clip(cardShape).background(c.background)
-                    .then(if (theme.backdropColors.isEmpty()) Modifier else Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(theme.backdropColors)))
+                val previewBg = when {
+                    theme.backdropColors.isEmpty() -> Modifier
+                    theme.backdrop == app.aurora.theme.BackdropStyle.RIBBON_FIELD -> {
+                        val bands = theme.backdropColors.mapIndexed { i, col ->
+                            col.copy(alpha = app.aurora.components.RibbonBandAlphas.getOrElse(i) { .85f })
+                        }
+                        Modifier
+                            .background(androidx.compose.ui.graphics.Brush.linearGradient(bands))
+                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(
+                                c.background.copy(alpha = app.aurora.components.RibbonVeilTopAlpha),
+                                c.background.copy(alpha = app.aurora.components.RibbonVeilBottomAlpha),
+                            )))
+                    }
+                    else -> Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(theme.backdropColors))
+                }
+                Column(Modifier.padding(3.dp).fillMaxSize().clip(cardShape).background(c.background).then(previewBg)
                     .padding(horizontal = 12.dp, vertical = 8.dp)) {
                     // 104 dp = 6 de borde + 16 de margen + 30 portada + 6 + 22 nombre + 2 + 16 (una línea) + 6 de aire.
                     Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {

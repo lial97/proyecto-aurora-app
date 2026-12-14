@@ -26,7 +26,21 @@ bash scripts/medir-android.sh arranque|memoria|cpu|cuadros   # rendimiento (ver 
   - El usuario usa el celular mientras se prueba. Mirar la pantalla antes de tocar, no cambiar sus ajustes sin devolverlos y avisar de cualquier toque equivocado.
 - **Capturas sin el celular:** pruebas temporales en `composeApp/src/desktopTest`, con `ImageComposeScene` de 360–420 dp. La variable `AURORA_SHOTS=/ruta` guarda las imágenes. Ejemplos: `ScrollMemoryTest.kt` y `ContextMenuTest.kt`.
 
-## Estado actual (2026-12-03, v0.5.2)
+## Estado actual (2026-12-14, v0.5.3)
+
+- **Publicada la 0.5.3** (Release v0.5.3 con APK, .deb y AppImage; el .exe se arma en Windows con `build-windows.bat`).
+- **Trae:**
+  - "Eliminar del dispositivo" en el menú ⋯;
+  - velocidad del video (1x a 2x) y doble toque ±10 s;
+  - la onda de la barra de progreso al ritmo del BPM;
+  - el tema **Aurora Glass** (cristal líquido con Haze), que reemplaza a Sereno.
+- **Pendiente:**
+  - probar todo en el A35;
+  - medir el consumo de Aurora Glass con `scripts/medir-android.sh cpu`;
+  - iOS no compila desde antes (`replaceAll` y `merge` de Java en `LibraryRepository`, `DailyMix` y `Genres`).
+- **Agentes externos:** ver la memoria `agentes-externos`. Se usa solo agy, que se quedó sin cuota hasta cerca del 2026-12-21.
+
+## Estado anterior (2026-12-03, v0.5.2)
 
 - Terminadas las 5 etapas del plan (mini reproductor, géneros, tempo, temas y fase 2 del celular): ver `BITACORA.md`. Falta probarlas en el A35.
 - De la revisión de diseño quedan la fase 3 (escritorio) y la fase 4 (detalles), sin pedir aún.
