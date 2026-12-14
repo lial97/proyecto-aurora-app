@@ -22,8 +22,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +39,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,6 +65,7 @@ import app.aurora.player.PlayerController
 import app.aurora.theme.Ui
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 /**
  * Cuadro de video. Dibuja los fotogramas del motor dentro de Compose (con la forma del tema) y pone
@@ -91,6 +95,11 @@ fun VideoSurface(
     val hovered by hover.collectIsHoveredAsState()
     val showControls = controls && (hovered || !playback.isPlaying || !Ui.isDesktop)
     val duration = playback.durationSec.takeIf { it > 0 } ?: track?.durationSec ?: 0
+    val positionMs = LocalPositionMs.current
+    val tapAction by androidx.compose.runtime.rememberUpdatedState(onTap)
+    var skip by remember { mutableIntStateOf(0) }
+    var skipCount by remember { mutableIntStateOf(0) }
+    LaunchedEffect(skipCount) { if (skip != 0) { delay(700); skip = 0 } }
     val c = Ui.colors
 
     Box(
@@ -100,7 +109,16 @@ fun VideoSurface(
             .background(Color.Black)
             .then(if (!fullscreen && Ui.shapes.borderWidth > 0.dp) Modifier.border(Ui.shapes.borderWidth * .85f, c.ink, shape) else Modifier)
             .hoverable(hover)
-            .clickable(interactionSource = hover, indication = null) { onTap?.invoke() ?: player.togglePlay() },
+            .then(if (controls) Modifier.pointerInput(duration, playback.totalSec) {
+                detectTapGestures(
+                    onTap = { tapAction?.invoke() ?: player.togglePlay() },
+                    onDoubleTap = { offset ->
+                        val dir = if (offset.x < size.width / 2) -1 else 1
+                        player.seekTo(((positionMs.value / 1000).toInt() + dir * 10).coerceIn(0, maxOf(0, duration - 1)))
+                        skip = dir; skipCount++
+                    },
+                )
+            } else Modifier.clickable(interactionSource = hover, indication = null) { onTap?.invoke() ?: player.togglePlay() }),
     ) {
         val img = frame
         // Cada fotograma ocupa varios MB fuera de la memoria de Java: se libera en cuanto se deja de mostrar.
@@ -159,9 +177,54 @@ fun VideoSurface(
                         modifier = Modifier.border(1.dp, Color.White.copy(alpha = .7f), RoundedCornerShape(3.dp)).padding(horizontal = 4.dp),
                     )
                 }
+                if (playback.hasVideo) SpeedButton(playback.speed, player::setSpeed)
                 IconButton(if (fullscreen) AuroraIcon.Shrink else AuroraIcon.Expand, if (fullscreen) "Salir de pantalla completa" else "Pantalla completa", onFullscreen, tint = Color.White)
             }
         }
+        if (skip != 0) SkipBadge(skip, skipCount)
+    }
+}
+
+/** Velocidades disponibles para el video. */
+val VIDEO_SPEEDS = listOf(1f, 1.25f, 1.5f, 2f)
+
+/** Devuelve la velocidad siguiente de la lista. */
+fun nextVideoSpeed(speed: Float): Float {
+    val index = VIDEO_SPEEDS.indexOf(speed)
+    return VIDEO_SPEEDS[if (index < 0) 1 else (index + 1) % VIDEO_SPEEDS.size]
+}
+
+/** Texto breve de velocidad, sin ceros sobrantes. */
+fun videoSpeedText(speed: Float): String = "${speed.toString().removeSuffix(".0")}x"
+
+/** Botón "1x" con el aspecto de la etiqueta HD; cada toque pasa a la velocidad siguiente. Área táctil de 40 dp. */
+@Composable
+fun SpeedButton(speed: Float, onSpeed: (Float) -> Unit, onTouch: () -> Unit = {}) {
+    val text = videoSpeedText(speed)
+    Box(
+        Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp)
+            .pressable("Velocidad: $text", .92f) { onSpeed(nextVideoSpeed(speed)); onTouch() },
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(
+            text,
+            style = Ui.type.caption.copy(color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold),
+            modifier = Modifier.border(1.dp, Color.White.copy(alpha = .7f), RoundedCornerShape(3.dp)).padding(horizontal = 4.dp),
+        )
+    }
+}
+
+/** Aviso de salto que desaparece tras 700 ms. */
+@Composable
+fun BoxScope.SkipBadge(dir: Int, key: Int) {
+    var visible by remember(key) { mutableStateOf(true) }
+    LaunchedEffect(key) { delay(700); visible = false }
+    AnimatedVisibility(visible && dir != 0, Modifier.align(if (dir < 0) Alignment.CenterStart else Alignment.CenterEnd), enter = fadeIn(), exit = fadeOut()) {
+        BasicText(
+            if (dir < 0) "−10 s" else "+10 s",
+            style = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+            modifier = Modifier.padding(horizontal = 48.dp).background(Color.Black.copy(alpha = .45f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 10.dp),
+        )
     }
 }
 

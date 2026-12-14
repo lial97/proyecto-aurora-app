@@ -16,6 +16,8 @@ interface MediaEngine {
     fun play()
     fun pause()
     fun seekTo(ms: Long)
+    /** Velocidad de reproducción (1 = normal). Por defecto no hace nada. */
+    fun setSpeed(speed: Float) {}
     fun stop()
 
     /** 0..1. 1 = volumen original, sin ganancia (nunca se amplifica: evita la saturación). */

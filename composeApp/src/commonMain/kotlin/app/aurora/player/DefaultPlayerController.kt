@@ -85,11 +85,13 @@ class DefaultPlayerController(
         fadeFactor = if (fadeSec > 0) 0f else 1f
         if (fadeSec > 0) engine?.setVolume(0f) else engine?.setVolume(_state.value.volume)
         val real = usesEngine(t)
+        val speed = if (t.mediaType == app.aurora.domain.MediaType.VIDEO) _state.value.speed else 1f
         _state.update {
-            it.copy(positionSec = startSec, positionMs = startSec * 1000L, durationSec = t.durationSec, isPlaying = play, realAudio = real, error = null, videoEnabled = true)
+            it.copy(speed = speed, positionSec = startSec, positionMs = startSec * 1000L, durationSec = t.durationSec, isPlaying = play, realAudio = real, error = null, videoEnabled = true)
         }
         ticker?.cancel()
         if (real) {
+            engine?.setSpeed(speed)
             // Hasta que el motor llegue a la pista nueva puede avisar todavía la posición de la anterior: se ignora
             // igual que tras un salto (con una canción larga antes de un video corto, parecía que el video ya había
             // terminado y la cola se detenía).
@@ -97,6 +99,7 @@ class DefaultPlayerController(
             seekMark = kotlin.time.TimeSource.Monotonic.markNow()
             engine!!.load(t.filePath!!, play, startSec * 1000L, metaOf(t))
         } else {
+            engine?.setSpeed(1f)
             engine?.stop()
             if (play) startTicker()
         }
@@ -201,6 +204,12 @@ class DefaultPlayerController(
     override fun configure(fadeSec: Int, gapless: Boolean, repeatQueue: Boolean) {
         this.fadeSec = fadeSec; this.gapless = gapless; this.repeatQueue = repeatQueue
         if (fadeSec == 0 && fadeFactor != 1f) { fadeFactor = 1f; engine?.setVolume(_state.value.volume) }
+    }
+
+    override fun setSpeed(speed: Float) {
+        val value = speed.coerceIn(0.25f, 4f)
+        _state.update { it.copy(speed = value) }
+        engine?.setSpeed(value)
     }
 
     override fun setEqualizer(eq: app.aurora.audio.EqSettings) { engine?.setEqualizer(eq) }

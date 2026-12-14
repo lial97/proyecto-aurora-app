@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -102,14 +101,7 @@ fun FullscreenVideo(playback: PlaybackState, player: PlayerController, onExit: (
                 )
             },
         )
-        if (skip != 0) {
-            BasicText(
-                if (skip < 0) "−10 s" else "+10 s",
-                style = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold),
-                modifier = Modifier.align(if (skip < 0) Alignment.CenterStart else Alignment.CenterEnd)
-                    .padding(horizontal = 48.dp).background(Color.Black.copy(alpha = .45f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 10.dp),
-            )
-        }
+        if (skip != 0) SkipBadge(skip, skipCount)
         AnimatedVisibility(visible, Modifier.fillMaxSize(), enter = fadeIn(fade), exit = fadeOut(fade)) {
             Box(Modifier.fillMaxSize()) {
                 // Degradados para que los controles se lean sobre cualquier imagen.
@@ -150,6 +142,7 @@ fun FullscreenVideo(playback: PlaybackState, player: PlayerController, onExit: (
                         FullscreenProgress(duration, { player.seekTo(it); touches++ }, { dragging = it; touches++ })
                     }
                     BasicText(formatTime(duration), style = time)
+                    if (playback.hasVideo) SpeedButton(playback.speed, player::setSpeed) { touches++ }
                     IconButton(AuroraIcon.Shrink, "Salir de pantalla completa", onExit, tint = Color.White, modifier = Modifier.padding(start = 4.dp))
                 }
             }

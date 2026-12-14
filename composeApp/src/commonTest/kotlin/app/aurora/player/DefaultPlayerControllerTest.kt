@@ -16,12 +16,14 @@ private class FakeEngine : MediaEngine, VideoOutput {
     override val available = true
     var loaded: String? = null
     var lastVolume = -1f
+    val speeds = mutableListOf<Float>()
     var videoOn = true
     val seeks = mutableListOf<Long>()
     override fun load(path: String, play: Boolean, startMs: Long, meta: MediaMeta?) { loaded = path }
     override fun play() {}
     override fun pause() {}
     override fun seekTo(ms: Long) { seeks += ms }
+    override fun setSpeed(speed: Float) { speeds += speed }
     override fun stop() {}
     override fun setVolume(volume: Float) { lastVolume = volume }
     override val video: VideoOutput get() = this
@@ -54,6 +56,19 @@ class DefaultPlayerControllerTest {
         assertFalse(p.state.value.videoEnabled)
         assertFalse(e.videoOn)
         assertEquals("/v/clip.mp4", e.loaded, "no se recarga el archivo")
+    }
+
+    @Test
+    fun speedChangesAndAudioResetsToNormal() {
+        val e = FakeEngine()
+        val p = DefaultPlayerController(CoroutineScope(Dispatchers.Unconfined), e)
+        p.play(listOf(video), 0)
+        p.setSpeed(1.5f)
+        assertEquals(1.5f, p.state.value.speed)
+        assertEquals(1.5f, e.speeds.last())
+        p.play(listOf(song), 0)
+        assertEquals(1f, p.state.value.speed)
+        assertEquals(1f, e.speeds.last())
     }
 
     @Test
