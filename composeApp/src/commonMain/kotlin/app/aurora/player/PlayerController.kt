@@ -15,6 +15,8 @@ data class PlaybackState(
     val shuffle: Boolean = false,
     val repeatOne: Boolean = false,
     val volume: Float = 0.8f,
+    /** Velocidad de reproducción (1 = normal). */
+    val speed: Float = 1f,
     /** La pista actual suena con el motor real (no simulada). */
     val realAudio: Boolean = false,
     /** `false` = "Solo audio": la pista de video está desactivada. */
@@ -42,6 +44,7 @@ interface PlayerController {
     fun next()
     fun previous()
     fun seekTo(positionSec: Int)
+    fun setSpeed(speed: Float)
     fun seekBy(deltaSec: Int) = seekTo(state.value.positionSec + deltaSec)
     /** Reordenar la cola (índices absolutos de la cola). */
     fun moveInQueue(from: Int, to: Int)

@@ -55,6 +55,7 @@ class VlcEngine : MediaEngine {
     override var onError: (String) -> Unit = {}
     override var onNotice: (String?) -> Unit = {}
     private var volume = 80
+    @Volatile private var speed = 1f
     private val checker = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "aurora-video-check").apply { isDaemon = true } }
 
     init {
@@ -101,7 +102,7 @@ class VlcEngine : MediaEngine {
                 // si cree que ya es el mismo: se fuerza con un valor distinto y luego el real.
                 // Se vuelve a aplicar al arrancar y poco después, cuando el sistema ya restauró lo suyo.
                 for (delay in longArrayOf(0, 250, 1000)) {
-                    checker.schedule({ mediaPlayer.submit { applyVolume(mediaPlayer) } }, delay, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    checker.schedule({ mediaPlayer.submit { applyVolume(mediaPlayer); mediaPlayer.controls().setRate(speed) } }, delay, java.util.concurrent.TimeUnit.MILLISECONDS)
                 }
                 // Si hay pista de video pero VLC nunca pidió el formato de imagen, falta el decodificador.
                 checker.schedule({
@@ -162,6 +163,11 @@ class VlcEngine : MediaEngine {
         val p = mp ?: return@whenReady
         if (pendingSeek.getAndSet(ms) == -1L) p.submit { p.controls().setTime(pendingSeek.getAndSet(-1)) }
     }
+    override fun setSpeed(speed: Float) {
+        this.speed = speed
+        whenReady { mp?.let { p -> p.submit { p.controls().setRate(this.speed) } } }
+    }
+
     override fun stop() { videoOut.reset(); onVlc { p -> p.controls().stop() } }
 
     override fun setVolume(volume: Float) {

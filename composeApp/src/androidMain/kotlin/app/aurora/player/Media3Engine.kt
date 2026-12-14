@@ -160,6 +160,7 @@ class Media3Engine(private val context: Context) : MediaEngine {
     override fun play() = withController { it.play() }
     override fun pause() = withController { it.pause() }
     override fun seekTo(ms: Long) = withController { it.seekTo(ms) }
+    override fun setSpeed(speed: Float) = withController { it.setPlaybackSpeed(speed) }
     override fun stop() = withController { it.stop(); it.clearMediaItems() }
 
     override fun setVolume(volume: Float) {
