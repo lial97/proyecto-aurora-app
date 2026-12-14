@@ -165,8 +165,8 @@ private val AnimatedBackdrops = setOf(
 )
 
 /** Opacidad de cada cinta de Aurora Glass (la banda blanca se atenúa para no deslumbrar) y velo de legibilidad. */
-internal val RibbonBandAlphas = floatArrayOf(.18f, .40f, .64f, .80f)
-internal const val RibbonVeilTopAlpha = .55f
+internal val RibbonBandAlphas = floatArrayOf(.30f, .55f, .80f, .90f)
+internal const val RibbonVeilTopAlpha = .50f
 internal const val RibbonVeilBottomAlpha = .30f
 
 /**
@@ -186,7 +186,8 @@ private class RibbonFieldCache(colors: List<Color>) {
         listOf(b[0], b[0], b[1], b[1], b[2], b[2], b[3], b[3])
     } else emptyList()
 
-    private val stops = listOf(0f, .135f, .275f, .475f, .57f, .60f, .70f, 1f)
+    // Posiciones del degradado original (blanco hasta 33 %, celeste 38–58 %, ultramar 59–80 %, iris 80–100 %), con los bordes suavizados.
+    private val stops = listOf(0f, .31f, .37f, .56f, .61f, .78f, .83f, 1f)
 
     fun image(t: Float): ImageBitmap? {
         if (stopColors.isEmpty()) return null
