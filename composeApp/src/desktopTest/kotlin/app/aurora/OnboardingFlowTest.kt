@@ -63,9 +63,9 @@ class OnboardingFlowTest {
         assertEquals(OnboardingModel.THEME, step())
         assertFalse(s.settings.onboardingDone)
 
-        // Tarjetas de tema: Tab entra en la primera (Aurora), → pasa a Póster y Enter la elige sin avanzar.
+        // Tarjetas de tema: Tab entra en la primera (Aurora), → pasa a Aurora Glass y Enter la elige sin avanzar.
         key(Key.Tab); key(Key.DirectionRight); key(Key.Enter)
-        assertEquals(app.aurora.theme.ThemeId.POSTER, s.settings.theme.value.id)
+        assertEquals(app.aurora.theme.ThemeId.GLASS, s.settings.theme.value.id)
         assertEquals(OnboardingModel.THEME, step(), "Enter sobre una tarjeta elige el tema, no avanza")
         key(Key.Escape); key(Key.Enter)       // y el foco vuelve al título del paso: Enter avanza otra vez
         assertEquals(OnboardingModel.THEME, step())

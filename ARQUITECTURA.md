@@ -29,7 +29,7 @@ Cuando este documento cita "spec §N" se refiere a ese archivo.
 | RF9 | Color dinámico: atmósfera por tempo y énfasis por portada (spec §3) | F1 ✅ |
 | RF10 | Cola, aleatorio, repetir, anterior/siguiente con las reglas de la spec §8 | ✅ |
 | RF11 | **Ajustes con carpetas** donde buscar música y videos (añadir, quitar, volver a buscar) | ✅ |
-| RF12 | **16 temas**: Aurora, Póster, Pétalo, Seda, Carbono, Estadio, Bruma (`files/TEMAS_VIDEO_ESCRITORIO.md`), Casete, Acuarela, Bosque, Grafito y Rockola (`files/Aurora · Tema Casete.html`, `files/Aurora · 4 temas nuevos.html`), Alba, Sereno, Lima y Boreal | ✅ |
+| RF12 | **16 temas**: Aurora, Aurora Glass, Póster, Pétalo, Seda, Carbono, Estadio, Bruma (`files/TEMAS_VIDEO_ESCRITORIO.md`), Casete, Acuarela, Bosque, Grafito y Rockola (`files/Aurora · Tema Casete.html`, `files/Aurora · 4 temas nuevos.html`), Alba, Lima y Boreal | ✅ |
 | RF13 | **Interfaz de escritorio** de 3 columnas en PC y de teléfono en móvil (`files/escritorio-app-musica.html`) | ✅ |
 
 ### No funcionales

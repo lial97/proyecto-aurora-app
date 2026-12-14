@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import app.aurora.FormFactorRules
+import app.aurora.components.RibbonBandAlphas
+import app.aurora.components.RibbonVeilBottomAlpha
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -45,6 +47,12 @@ class ThemesTest {
         assertEquals(FormFactor.DESKTOP, FormFactorRules.decide(isDesktopPlatform = false, width = 1200.dp, height = 800.dp))
     }
 
+    @Test
+    fun retiredSerenoMigratesToAlba() {
+        assertEquals(ThemeId.ALBA, Themes.byKey("SERENO").id)
+        assertEquals(ThemeId.AURORA, Themes.byKey("NO_EXISTE").id)
+    }
+
     /** WCAG AA: texto secundario, de énfasis y sobre el color de énfasis, 4,5:1 o más en todos los temas. */
     @Test
     fun textContrast() {
@@ -52,8 +60,15 @@ class ThemesTest {
         Themes.all.forEach { t ->
             val c = t.colors
             val surface = c.surface.compositeOver(c.background)
+            val backdrop = if (t.backdrop == BackdropStyle.RIBBON_FIELD) {
+                t.backdropColors.mapIndexed { i, col ->
+                    val band = col.copy(alpha = RibbonBandAlphas.getOrElse(i) { .85f }).compositeOver(c.background)
+                    // En la parte baja el velo de legibilidad es más claro (0,30): ese es el peor caso de contraste.
+                    c.background.copy(alpha = RibbonVeilBottomAlpha).compositeOver(band)
+                }
+            } else t.backdropColors
             val places = listOf("fondo" to c.background, "superficie" to surface, "mini reproductor" to c.raised.compositeOver(c.background)) +
-                t.backdropColors.flatMap { listOf("fondo de color" to it, "superficie sobre color" to c.surface.compositeOver(it), "lateral" to c.sideBg.compositeOver(it)) }
+                backdrop.flatMap { listOf("fondo de color" to it, "superficie sobre color" to c.surface.compositeOver(it), "lateral" to c.sideBg.compositeOver(it)) }
             places.forEach { (where, bg) ->
                 assertTrue(ratio(c.ink.compositeOver(bg), bg) >= 4.5f, "${t.displayName}: texto sobre $where")
                 assertTrue(ratio(c.mute.compositeOver(bg), bg) >= 4.5f, "${t.displayName}: texto secundario sobre $where")

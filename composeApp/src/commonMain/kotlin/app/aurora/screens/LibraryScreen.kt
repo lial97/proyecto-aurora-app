@@ -324,7 +324,7 @@ fun LibraryScreen(
             // El color de arriba del fondo del tema, para que no se vea como una franja aparte.
             val top = Ui.theme.backdropColors.takeIf { Ui.prefs.backgroundLights && it.isNotEmpty() }
             val fill = when {
-                top == null -> Modifier.background(c.background)
+                top == null || Ui.theme.backdrop == app.aurora.theme.BackdropStyle.RIBBON_FIELD -> Modifier.background(c.background)
                 Ui.theme.backdrop == app.aurora.theme.BackdropStyle.LIGHT_CURVE -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(top.take(2)))
                 else -> Modifier.background(top.first())
             }
