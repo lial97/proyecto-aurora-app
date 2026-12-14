@@ -107,12 +107,19 @@ class ContextMenuTest {
                 n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
                     n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
             }
+        // Con AURORA_SHOTS=/ruta guarda capturas del menú y de la confirmación.
+        fun shot(name: String) = System.getenv("AURORA_SHOTS")?.let { dir ->
+            java.io.File(dir).mkdirs()
+            java.io.File(dir, "eliminar-$name.png").writeBytes(scene.render(t).encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)!!.bytes)
+        }
         frames(60)
         scene.sendPointerEvent(PointerEventType.Press, Offset(320f, 390f), buttons = PointerButtons(isSecondaryPressed = true), button = PointerButton.Secondary); frames(4)
         scene.sendPointerEvent(PointerEventType.Release, Offset(320f, 390f), buttons = PointerButtons(), button = PointerButton.Secondary); frames()
         assertTrue("Eliminar del dispositivo" in labels(), "debe mostrar la opción de eliminar cuando canDelete es true")
+        shot("menu-escritorio")
         val menuTrack = (st!!.dialog as AppDialog.TrackMenu).track
         st!!.dialog = AppDialog.DeleteTrack(menuTrack); frames()
+        shot("confirmacion-escritorio")
         assertTrue(labels().any { "papelera" in it }, "el diálogo de confirmación en escritorio debe mencionar la papelera")
         assertFalse(labels().any { "No se puede deshacer" in it })
         scene.close()

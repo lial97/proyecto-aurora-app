@@ -26,7 +26,19 @@ bash scripts/medir-android.sh arranque|memoria|cpu|cuadros   # rendimiento (ver 
   - El usuario usa el celular mientras se prueba. Mirar la pantalla antes de tocar, no cambiar sus ajustes sin devolverlos y avisar de cualquier toque equivocado.
 - **Capturas sin el celular:** pruebas temporales en `composeApp/src/desktopTest`, con `ImageComposeScene` de 360–420 dp. La variable `AURORA_SHOTS=/ruta` guarda las imágenes. Ejemplos: `ScrollMemoryTest.kt` y `ContextMenuTest.kt`.
 
-## Estado actual (2026-12-03, v0.5.2)
+## Estado actual (2026-12-14, v0.5.3, rama `version-0.5.3`)
+
+- Hecho:
+  - "Eliminar del dispositivo" en el menú ⋯;
+  - velocidad del video (1x a 2x);
+  - doble toque ±10 s en el cuadro de video.
+- Pasan las pruebas y el APK está en `AURORA-APP/Aurora-0.5.3-android.apk`. Falta probarlo en el A35.
+- Agentes externos (ver la bitácora):
+  - `codex exec -s workspace-write -C <worktree>` funciona, pero en su sandbox no compila ni hace commits;
+  - `agy` solo trabaja con `--dangerously-skip-permissions`;
+  - `cursor-agent` es Grok y no tiene sesión.
+
+## Estado anterior (2026-12-03, v0.5.2)
 
 - Terminadas las 5 etapas del plan (mini reproductor, géneros, tempo, temas y fase 2 del celular): ver `BITACORA.md`. Falta probarlas en el A35.
 - De la revisión de diseño quedan la fase 3 (escritorio) y la fase 4 (detalles), sin pedir aún.

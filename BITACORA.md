@@ -11,6 +11,20 @@ Formato de cada entrada:
 **Pendiente:** lo que queda abierto (opcional).
 ```
 
+## 2026-12-14 — Versión 0.5.3: eliminar archivos, velocidad del video y doble toque (experimento con agentes)
+**Qué:**
+- **Eliminar del dispositivo** al final del menú ⋯ de canciones y videos, con confirmación. En Android borra con SAF (solo en carpetas con permiso de escritura) y en el PC manda el archivo a la papelera. También borra el `.lrc` de al lado y quita la pista de la biblioteca guardada, las listas, Me gusta y la cola. Si estaba sonando, pasa a la siguiente.
+- **Velocidad del video:** botón "1x" (1 → 1.25 → 1.5 → 2) en el cuadro de video y en pantalla completa. Solo aparece con video. Al sonar una canción vuelve a 1x. Media3 usa `setPlaybackSpeed` y VLC usa `setRate`, que se vuelve a aplicar con cada archivo.
+- **Doble toque** a la izquierda o a la derecha para saltar ±10 s, ahora también en el cuadro de video normal (celular y PC). El aviso "±10 s" se comparte (`SkipBadge`).
+**Cómo se hizo:** experimento con agentes externos, cada uno en su git worktree:
+- Codex hizo la lógica de borrado y la parte de video.
+- Antigravity hizo la opción del menú y la confirmación.
+- Cursor no se pudo usar: aquí `cursor-agent` es Grok y no tenía sesión.
+
+Claude revisó y corrigió: la prueba de biblioteca de Codex, imports que Codex borró y se usaban, el área táctil del botón de velocidad y el botón visible sin video.
+**Archivos:** `Platform.kt`, `AndroidPlatform.kt`, `DesktopMediaSource.kt`, `LibraryRepository.kt`, `AppState.kt`, `Dialogs.kt`, `Video.kt`, `FullscreenVideo.kt`, `MediaEngine.kt`, `PlayerController.kt`, `DefaultPlayerController.kt`, `Media3Engine.kt`, `VlcEngine.kt`. Pruebas: `LibraryRemoveTrackTest`, `ContextMenuTest` (con capturas usando `AURORA_SHOTS`), `VideoSpeedTest` y `DefaultPlayerControllerTest`.
+**Pendiente:** probar en el A35: borrar un audio y un video de prueba, las velocidades y el doble toque.
+
 ## 2026-12-03 — Versión 0.5.2 publicada: Linux, Android y paquete para compilar en Windows
 **Qué:** `aurora.version=0.5.2`, `versionCode=6`. AppImage, .deb y APK en `AURORA-APP/`; el AppImage quedó como la Aurora de este PC. `dist/Aurora-0.5.2-codigo-windows.zip` trae el código para armar el .exe en Windows con `build-windows.bat`.
 **Pruebas:** el código del paquete compila desde cero sin SDK de Android (en Linux). Enlace y huella de VLC 3.0.24 vigentes.
