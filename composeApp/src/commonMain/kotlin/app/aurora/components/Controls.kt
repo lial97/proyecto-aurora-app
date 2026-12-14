@@ -76,6 +76,8 @@ import app.aurora.theme.title
 /** Superficie del tema (tarjetas, chips, cajas): color de superficie + borde. */
 @Composable
 fun Modifier.surface(shape: Shape = Ui.shapes.card, color: Color = Ui.colors.surface): Modifier {
+    // Aurora Glass: cristal sin desenfoque en vivo (las tarjetas están dentro de listas que se desplazan).
+    if (Ui.theme.glass != null) return glassPanel(shape, blur = false, shadow = false, fill = color.takeIf { it != Ui.colors.surface })
     val bw = Ui.shapes.borderWidth
     return clip(shape).then(opaqueBase(color)).background(color).border(if (bw > 0.dp) bw * .85f else 1.dp, Ui.colors.surfaceBorder, shape)
 }
@@ -91,6 +93,7 @@ fun opaqueBase(color: Color): Modifier =
 
 private val SeeThroughBackdrops = setOf(
     app.aurora.theme.BackdropStyle.AURORA_LIGHTS, app.aurora.theme.BackdropStyle.LIGHT_CURVE, app.aurora.theme.BackdropStyle.VERTICAL_GRADIENT,
+    app.aurora.theme.BackdropStyle.RIBBON_FIELD,
 )
 
 /** Clic con escala de pulsación (.9 en íconos, .92 en el principal; spec §7) y realce al pasar el cursor. */

@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import app.aurora.theme.BackdropStyle
+import dev.chrisbanes.haze.hazeSource
 import app.aurora.theme.LiveColors
 import app.aurora.theme.Ui
 import kotlin.math.PI
@@ -88,10 +89,13 @@ fun Backdrop(
     val animated = lights && style in AnimatedBackdrops
     val clock = rememberPlayClock(playing && animated && !Ui.reduceMotion, c.speed)
     val ribbonCache = remember(style, colors) { if (style == BackdropStyle.RIBBON_FIELD) RibbonFieldCache(colors) else null }
+    // Aurora Glass: los paneles de cristal desenfocan este fondo (y el contenido marcado con hazeContent).
+    val haze = if (Ui.theme.glass != null) dev.chrisbanes.haze.rememberHazeState() else null
     Box(modifier.fillMaxSize().background(c.background)) {
         // El fondo va en su propia capa: cuando se mueve, solo se vuelve a dibujar él y no el contenido de encima.
         Box(
             Modifier.matchParentSize()
+                .then(if (haze != null) Modifier.hazeSource(haze, zIndex = HazeLayers.BACKGROUND) else Modifier)
                 .graphicsLayer()
                 .drawBehind {
                 val t = if (animated) clock.value else 0f
@@ -120,7 +124,7 @@ fun Backdrop(
                 if (veilAlpha > 0f) drawRect(c.background.copy(alpha = veilAlpha))
             },
         )
-        content()
+        androidx.compose.runtime.CompositionLocalProvider(LocalHazeState provides haze) { content() }
     }
 }
 

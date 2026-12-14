@@ -300,9 +300,10 @@ private fun BoxScope.Card(width: androidx.compose.ui.unit.Dp = 440.dp, maxHeight
         Modifier
             .then(if (desk) Modifier.width(width) else Modifier.fillMaxWidth())
             .heightIn(max = maxHeight)
-            .shadow(30.dp, shape)
-            .background(c.background, shape)
-            .background(c.raised, shape)
+            .then(
+                if (Ui.theme.glass != null) Modifier.glassPanel(shape, blur = true, fill = c.raised)
+                else Modifier.shadow(30.dp, shape).background(c.background, shape).background(c.raised, shape),
+            )
             .clickable(remember { MutableInteractionSource() }, null) {} // no cierra al tocar dentro
             .navigationBarsPadding()
             .padding(20.dp)
@@ -394,10 +395,10 @@ private fun ContextMenu(state: AppState, d: AppDialog.TrackMenu, dismiss: () -> 
     val shape = Ui.shapes.card
     Column(
         Modifier.width(270.dp)
-            .shadow(24.dp, shape)
-            .background(c.background, shape)
-            .background(c.raised, shape)
-            .border(1.dp, c.surfaceBorder, shape)
+            .then(
+                if (Ui.theme.glass != null) Modifier.glassPanel(shape, blur = true, fill = c.raised)
+                else Modifier.shadow(24.dp, shape).background(c.background, shape).background(c.raised, shape).border(1.dp, c.surfaceBorder, shape),
+            )
             .clickable(remember { MutableInteractionSource() }, null) {}
             .verticalScroll(rememberScrollState())
             .padding(vertical = 6.dp),

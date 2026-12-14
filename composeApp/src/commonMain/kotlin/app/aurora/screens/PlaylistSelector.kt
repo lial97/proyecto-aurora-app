@@ -1,5 +1,6 @@
 package app.aurora.screens
 
+import app.aurora.components.glassPanel
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -185,7 +186,9 @@ fun PlaylistSelector(
             }
             // Barra inferior fija: contador, portadas elegidas y acciones.
             Column(
-                Modifier.fillMaxWidth().background(Ui.colors.barBg).navigationBarsPadding()
+                Modifier.fillMaxWidth()
+                    .then(if (Ui.theme.glass != null) Modifier.glassPanel(androidx.compose.ui.graphics.RectangleShape, blur = true, shadow = false) else Modifier.background(Ui.colors.barBg))
+                    .navigationBarsPadding()
                     .padding(horizontal = AuroraDimens.ScreenPadding, vertical = 10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

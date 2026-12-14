@@ -1,5 +1,6 @@
 package app.aurora.screens
 
+import app.aurora.components.glassPanel
 import androidx.compose.animation.core.animateFloatAsState
 import app.aurora.components.rememberAnimationSeconds
 import androidx.compose.animation.core.tween
@@ -197,7 +198,9 @@ fun PlayerScreen(
             // Tarjeta: origen, título, me gusta, etiquetas y progreso.
             val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
             val card = when (theme.playerPanel) {
-                PlayerPanel.GLASS_OVERLAP -> Modifier.surface(cardShape, c.background.copy(alpha = .55f))
+                // Aurora Glass: cristal de verdad, desenfocando las cintas de detrás.
+                PlayerPanel.GLASS_OVERLAP -> if (theme.glass != null) Modifier.glassPanel(cardShape, blur = true, shadow = false)
+                    else Modifier.surface(cardShape, c.background.copy(alpha = .55f))
                 PlayerPanel.WHITE_OVERLAP -> Modifier.shadow(18.dp, cardShape, ambientColor = Color(0x334A2B3A), spotColor = Color(0x334A2B3A))
                     .clip(cardShape).background(Color.White)
                 PlayerPanel.PLAIN -> Modifier
@@ -316,7 +319,7 @@ private fun PlayerSheet(state: app.aurora.AppState, playback: PlaybackState, tab
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         Column(
             Modifier.fillMaxWidth().height(maxHeight * .86f).offset { androidx.compose.ui.unit.IntOffset(0, drag.coerceAtLeast(0f).toInt()) }
-                .shadow(24.dp, shape).clip(shape).background(c.background).background(c.raised)
+                .then(if (Ui.theme.glass != null) Modifier.glassPanel(shape, blur = true, fill = c.raised) else Modifier.shadow(24.dp, shape).clip(shape).background(c.background).background(c.raised))
                 .pointerInput(Unit) { detectTapGestures { } }
                 .navigationBarsPadding().padding(horizontal = AuroraDimens.ScreenPadding),
         ) {

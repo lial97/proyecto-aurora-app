@@ -1,5 +1,7 @@
 package app.aurora
 
+import app.aurora.components.glassPanel
+import app.aurora.components.hazeContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -173,7 +175,8 @@ fun MobileApp(state: AppState, lib: LibraryState, playback: PlaybackState) {
     Backdrop(playing = playback.isPlaying && !state.inSystemPip, intensity = if (immersive) 1f else .55f, veil = 0f) {
         val contentAlpha by animateFloatAsState(if (immersive) 0f else 1f, tween(400))
         AnimatedContent(
-            modifier = Modifier.graphicsLayer { alpha = contentAlpha },
+            // hazeContent: con Aurora Glass, lo que pasa bajo las barras de cristal se desenfoca.
+            modifier = Modifier.hazeContent().graphicsLayer { alpha = contentAlpha },
             targetState = overlay to tab,
             transitionSpec = {
                 // Sin animación de salida: la pantalla anterior se va al instante (y su estado queda guardado).
@@ -260,9 +263,14 @@ fun MobileApp(state: AppState, lib: LibraryState, playback: PlaybackState) {
             enter = slideInVertically(tween(450)) { it },
             exit = slideOutVertically(tween(450)) { it },
         ) {
-            // Fondo sólido en todo el bloque (también entre el mini reproductor y las pestañas).
+            // Fondo sólido en todo el bloque (también entre el mini reproductor y las pestañas). En Aurora Glass, un solo
+            // panel de cristal para los dos: un único desenfoque en lugar de dos.
             Column(
-                Modifier.fillMaxWidth().background(app.aurora.theme.Ui.colors.background)
+                Modifier.fillMaxWidth()
+                    .then(
+                        if (app.aurora.theme.Ui.theme.glass != null) Modifier.glassPanel(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp), blur = true, shadow = false)
+                        else Modifier.background(app.aurora.theme.Ui.colors.background),
+                    )
                     .onSizeChanged { barsHeight = with(density) { it.height.toDp() } },
             ) {
                 if (minis.audio && current != null) {

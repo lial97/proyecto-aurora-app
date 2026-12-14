@@ -1,5 +1,6 @@
 package app.aurora.screens
 
+import app.aurora.components.glassPanel
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -389,8 +390,11 @@ private fun SortMenu(sort: LibrarySort, reversed: Boolean, onSort: (LibrarySort)
         properties = androidx.compose.ui.window.PopupProperties(focusable = true),
     ) {
         Column(
-            Modifier.width(250.dp).shadow(20.dp, Ui.shapes.card).background(c.background, Ui.shapes.card).background(c.raised, Ui.shapes.card)
-                .border(1.dp, c.surfaceBorder, Ui.shapes.card).padding(vertical = 8.dp),
+            Modifier.width(250.dp)
+                // Es una ventana emergente aparte: el cristal no puede desenfocar lo de abajo, va con relleno opaco.
+                .then(if (Ui.theme.glass != null) Modifier.glassPanel(Ui.shapes.card, blur = false, fill = c.background.copy(alpha = .94f))
+                    else Modifier.shadow(20.dp, Ui.shapes.card).background(c.background, Ui.shapes.card).background(c.raised, Ui.shapes.card).border(1.dp, c.surfaceBorder, Ui.shapes.card))
+                .padding(vertical = 8.dp),
         ) {
             BasicText(Ui.theme.label("Ordenar por").uppercase(), style = Ui.type.caption.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp), modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
             LibrarySort.entries.forEach { o ->
