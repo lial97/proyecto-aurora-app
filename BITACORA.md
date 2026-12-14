@@ -11,6 +11,11 @@ Formato de cada entrada:
 **Pendiente:** lo que queda abierto (opcional).
 ```
 
+## 2026-12-14 — La onda de la barra de progreso sigue el BPM de la canción
+**Qué:** la onda de la parte escuchada (reproductor del celular) avanza al tempo de la canción: una ola cada 2 pulsos. El BPM se lleva al rango 70–140 (el análisis a veces da el doble o la mitad del real). Sin BPM sigue como antes, una ola cada 1.6 s. La fase se acumula y la velocidad cambia suave (600 ms), así la onda no salta al cambiar de canción. El BPM sale de la biblioteca y se actualiza a medida que se analiza el tempo.
+**Cómo se hizo:** lo hizo Antigravity (agy) en un worktree y Claude lo revisó sin cambios.
+**Archivos:** `components/Controls.kt` (`waveCyclesPerSecond`, `ProgressBar(bpm)`), `screens/PlayerScreen.kt`, `WaveCyclesTest.kt` (nuevo), `WaveProgressTest.kt`.
+
 ## 2026-12-14 — Versión 0.5.3: eliminar archivos, velocidad del video y doble toque (experimento con agentes)
 **Qué:**
 - **Eliminar del dispositivo** al final del menú ⋯ de canciones y videos, con confirmación. En Android borra con SAF (solo en carpetas con permiso de escritura) y en el PC manda el archivo a la papelera. También borra el `.lrc` de al lado y quita la pista de la biblioteca guardada, las listas, Me gusta y la cola. Si estaba sonando, pasa a la siguiente.
