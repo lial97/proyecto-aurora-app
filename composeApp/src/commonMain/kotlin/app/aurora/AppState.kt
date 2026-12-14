@@ -37,6 +37,8 @@ sealed interface AppDialog {
     ) : AppDialog
     /** Ventana con todos los datos de la pista. */
     data class TrackDetails(val track: Track) : AppDialog
+    /** Confirmar antes de borrar el archivo de una pista. */
+    data class DeleteTrack(val track: Track) : AppDialog
     /** Editar título, artista, álbum, año y género. */
     data class EditTrack(val track: Track) : AppDialog
     /** Corregir datos con MusicBrainz (F5). */

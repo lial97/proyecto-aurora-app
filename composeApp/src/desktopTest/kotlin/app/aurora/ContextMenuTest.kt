@@ -10,7 +10,11 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
+import app.aurora.domain.MediaType
 import app.aurora.platform.MediaSource
 import app.aurora.platform.MemoryStore
 import app.aurora.platform.PlatformServices
@@ -18,6 +22,7 @@ import app.aurora.platform.ScanProgress
 import app.aurora.domain.Track
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -72,6 +77,44 @@ class ContextMenuTest {
         assertEquals(first, menuTrack())
         scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyDown)); frames()
         assertNull(st!!.dialog)
+        scene.close()
+    }
+
+    @Test
+    fun deleteOptionShownWhenCanDelete() {
+        val tracks = (0 until 5).map { i ->
+            Track("/musica/s$i.mp3", "Canción $i", "Artista $i", "Álbum", 180, MediaType.AUDIO, filePath = "/musica/s$i.mp3")
+        }
+        val deletable = object : MediaSource {
+            override fun defaultFolders() = listOf("/musica")
+            override val canPickFolder = false
+            override val canDelete = true
+            override suspend fun pickFolder(): String? = null
+            override suspend fun candidateFolders() = emptyList<String>()
+            override suspend fun scan(folders: List<String>, onProgress: (ScanProgress) -> Unit) = tracks
+            override suspend fun loadCover(track: Track) = null
+        }
+        var st: AppState? = null
+        val store = MemoryStore().apply {
+            put("bienvenida_lista", "1"); put("carpetas", "/musica")
+            tracks.forEachIndexed { i, tr -> put("stats|${tr.id}", "1;${1000 + i}") }
+        }
+        val scene = ImageComposeScene(1280, 800, Density(1f)) { App(PlatformServices("Prueba", true, store, deletable, null)) { st = it } }
+        var t = 0L
+        fun frames(n: Int = 20) = repeat(n) { scene.render(t); t += 16_000_000; Thread.sleep(5) }
+        fun labels() = scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }
+            .flatMap { n ->
+                n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+                    n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+            }
+        frames(60)
+        scene.sendPointerEvent(PointerEventType.Press, Offset(320f, 390f), buttons = PointerButtons(isSecondaryPressed = true), button = PointerButton.Secondary); frames(4)
+        scene.sendPointerEvent(PointerEventType.Release, Offset(320f, 390f), buttons = PointerButtons(), button = PointerButton.Secondary); frames()
+        assertTrue("Eliminar del dispositivo" in labels(), "debe mostrar la opción de eliminar cuando canDelete es true")
+        val menuTrack = (st!!.dialog as AppDialog.TrackMenu).track
+        st!!.dialog = AppDialog.DeleteTrack(menuTrack); frames()
+        assertTrue(labels().any { "papelera" in it }, "el diálogo de confirmación en escritorio debe mencionar la papelera")
+        assertFalse(labels().any { "No se puede deshacer" in it })
         scene.close()
     }
 }
