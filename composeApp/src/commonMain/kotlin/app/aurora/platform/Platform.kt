@@ -30,6 +30,9 @@ interface MediaSource {
     /** Si la plataforma puede abrir un selector de carpetas del sistema. */
     val canPickFolder: Boolean
 
+    /** Si esta plataforma puede borrar archivos de la biblioteca. */
+    val canDelete: Boolean get() = false
+
     /** Abre el selector de carpetas; `null` si se cancela. */
     suspend fun pickFolder(): String?
 
@@ -78,6 +81,9 @@ interface MediaSource {
 
     /** Abre la carpeta del archivo en el explorador del sistema. */
     suspend fun revealInFolder(track: Track): Boolean = false
+
+    /** Borra el archivo de [track] (en el PC lo manda a la papelera si se puede). Devuelve si se borró. */
+    suspend fun deleteFile(track: Track): Boolean = false
 
     /** Guarda la letra como archivo .lrc junto a la canción (para que otros reproductores también la usen). */
     suspend fun saveLyricsFile(track: Track, lrc: String): Boolean = false

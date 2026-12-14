@@ -93,6 +93,18 @@ class LibraryRepository(
         byFolder.replaceAll { _, list -> list.map { if (it.id == id) e.applyTo(it) else it } }
     }
 
+    /** Quita una pista de la biblioteca publicada y de la caché. */
+    suspend fun removeTrack(id: String) {
+        val tracks = lock.withLock {
+            byFolder.replaceAll { _, list -> list.filterNot { it.id == id } }
+            val remaining = _state.value.scanned.filterNot { it.id == id }
+            _state.update { it.copy(scanned = remaining) }
+            _counts.value = byFolder.mapValues { it.value.size }
+            remaining
+        }
+        saveCache(tracks)
+    }
+
     // --- Biblioteca guardada (LibraryCache) ---
 
     /** Carpetas vigentes como texto: la biblioteca guardada solo vale para las mismas. */

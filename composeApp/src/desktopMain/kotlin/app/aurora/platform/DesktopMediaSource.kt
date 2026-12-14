@@ -34,6 +34,7 @@ import kotlin.coroutines.coroutineContext
 class DesktopMediaSource(
     private val thumbnails: VideoThumbnailer = VideoThumbnailer(java.io.File(cacheDir(), "miniaturas")),
 ) : MediaSource {
+    override val canDelete: Boolean = true
     init {
         // jaudiotagger escribe muchísimo en el registro. Se guarda la referencia: si no, Java descarta el
         // Logger y el ajuste se pierde.
@@ -216,6 +217,18 @@ class DesktopMediaSource(
     override suspend fun saveLyricsFile(track: Track, lrc: String): Boolean = withContext(Dispatchers.IO) {
         val f = track.filePath?.let { File(it) } ?: return@withContext false
         runCatching { File(f.parentFile, f.nameWithoutExtension + ".lrc").writeText(lrc, Charsets.UTF_8); true }.getOrDefault(false)
+    }
+
+    override suspend fun deleteFile(track: Track): Boolean = withContext(Dispatchers.IO) {
+        val f = track.filePath?.let(::File) ?: return@withContext false
+        runCatching {
+            val desktop = runCatching { java.awt.Desktop.getDesktop().takeIf {
+                java.awt.Desktop.isDesktopSupported() && it.isSupported(java.awt.Desktop.Action.MOVE_TO_TRASH)
+            } }.getOrNull()
+            val deleted = desktop?.moveToTrash(f) ?: f.delete()
+            if (deleted) File(f.parentFile, f.nameWithoutExtension + ".lrc").delete()
+            deleted
+        }.getOrDefault(false)
     }
 
     override suspend fun loadPreviewFrames(track: Track): List<ImageBitmap> {

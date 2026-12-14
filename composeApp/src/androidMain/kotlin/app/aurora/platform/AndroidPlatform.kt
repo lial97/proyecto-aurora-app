@@ -142,6 +142,8 @@ class DataStoreStore(context: Context) : KeyValueStore {
 class MediaStoreSource(private val context: Context) : MediaSource {
     override fun defaultFolders(): List<String> = emptyList()
 
+    override val canDelete: Boolean = true
+
     override val canPickFolder: Boolean = true
 
     override suspend fun pickFolder(): String? = pickFolder(null)
@@ -177,6 +179,30 @@ class MediaStoreSource(private val context: Context) : MediaSource {
             // "application/octet-stream" para que el sistema no le agregue ".txt" al nombre.
             else DocumentsContract.createDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, parentId), "application/octet-stream", name) ?: return@runCatching false
             resolver.openOutputStream(target, "wt")?.use { it.write(lrc.encodeToByteArray()) } ?: return@runCatching false
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Borra la canción o video y, si existe, su letra .lrc vecina. */
+    override suspend fun deleteFile(track: Track): Boolean = withContext(Dispatchers.IO) {
+        val path = track.filePath ?: return@withContext false
+        val docId = docIdOf(path) ?: return@withContext false
+        val parentId = docId.substringBeforeLast('/', "").ifEmpty { return@withContext false }
+        val writeTrees = context.contentResolver.persistedUriPermissions.filter { it.isWritePermission }.map { it.uri }
+        val tree = writeTrees.firstOrNull { uri ->
+            val root = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull() ?: return@firstOrNull false
+            parentId == root || parentId.startsWith(root.trimEnd('/') + "/") || (root.endsWith(":") && parentId.startsWith(root))
+        } ?: return@withContext false
+        runCatching {
+            val resolver = context.contentResolver
+            val target = DocumentsContract.buildDocumentUriUsingTree(tree, docId)
+            if (!DocumentsContract.deleteDocument(resolver, target)) return@runCatching false
+            val siblingName = path.substringAfterLast('/').substringBeforeLast('.') + ".lrc"
+            val sibling = DocumentsContract.buildDocumentUriUsingTree(tree, "$parentId/$siblingName")
+            val exists = runCatching {
+                resolver.query(sibling, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)?.use { it.moveToFirst() }
+            }.getOrNull() == true
+            if (exists) runCatching { DocumentsContract.deleteDocument(resolver, sibling) }
             true
         }.getOrDefault(false)
     }
