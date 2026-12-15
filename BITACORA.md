@@ -11,6 +11,12 @@ Formato de cada entrada:
 **Pendiente:** lo que queda abierto (opcional).
 ```
 
+## 2026-12-15 — Instalador de Windows de la 0.5.3 publicado
+**Qué:** `Aurora-0.5.3.exe` (106 MB, con VLC adentro) compilado en Windows y subido a la Release v0.5.3, que ya tiene los cuatro archivos: APK, .deb, AppImage y .exe. `LEEME.md` enlaza a la 0.5.3 y el APK de `AURORA-APP/` pasa a ser el de esa versión.
+**Pruebas:** las de escritorio pasan en Windows y la versión portable abre bien.
+**Archivos:** `AURORA-APP/LEEME.md`, `AURORA-APP/Aurora-0.5.3-android.apk`, `docs/CONTINUAR.md`.
+**Pendiente:** probar en Windows el instalador, la actualización desde la 0.5.2 y las novedades.
+
 ## 2026-12-14 — Tema Aurora Glass (cristal líquido); se quita Sereno
 **Qué:**
 - **Aurora Glass:** tema oscuro de cristal líquido.

@@ -28,7 +28,7 @@ bash scripts/medir-android.sh arranque|memoria|cpu|cuadros   # rendimiento (ver 
 
 ## Estado actual (2026-12-14, v0.5.3)
 
-- **Publicada la 0.5.3** (Release v0.5.3 con APK, .deb y AppImage; el .exe se arma en Windows con `build-windows.bat`).
+- **Publicada la 0.5.3** (Release v0.5.3 con APK, .deb, AppImage y .exe).
 - **Trae:**
   - "Eliminar del dispositivo" en el menú ⋯;
   - velocidad del video (1x a 2x) y doble toque ±10 s;
@@ -36,6 +36,7 @@ bash scripts/medir-android.sh arranque|memoria|cpu|cuadros   # rendimiento (ver 
   - el tema **Aurora Glass** (cristal líquido con Haze), que reemplaza a Sereno.
 - **Pendiente:**
   - probar todo en el A35;
+  - en Windows, probar el instalador, la actualización desde la 0.5.2 y las novedades;
   - medir el consumo de Aurora Glass con `scripts/medir-android.sh cpu`;
   - iOS no compila desde antes (`replaceAll` y `merge` de Java en `LibraryRepository`, `DailyMix` y `Genres`).
 - **Agentes externos:** ver la memoria `agentes-externos`. Se usa solo agy, que se quedó sin cuota hasta cerca del 2026-12-21.
