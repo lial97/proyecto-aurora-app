@@ -303,6 +303,7 @@ El panel derecho mide 300/350/400 dp según el ancho de la ventana.
 | Plataforma | Permiso | Para qué |
 |---|---|---|
 | Android 13+ | `READ_MEDIA_AUDIO`, `READ_MEDIA_VIDEO` | Leer la biblioteca |
+| Android 14+ | `READ_MEDIA_VISUAL_USER_SELECTED` | Reconocer el "acceso limitado" a videos y no volver a preguntar |
 | Android ≤ 12 | `READ_EXTERNAL_STORAGE` | Leer la biblioteca |
 | Android | `INTERNET` | Letras, portadas y metadatos |
 | Android (F2) | `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS` | Reproducir en segundo plano |

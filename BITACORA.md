@@ -11,6 +11,17 @@ Formato de cada entrada:
 **Pendiente:** lo que queda abierto (opcional).
 ```
 
+## 2026-12-18 — Versión 0.5.4: Aurora ya no pide acceso a fotos y videos cada vez que se abre (reporte de un Xiaomi 14C)
+**Qué:**
+- Se declara `READ_MEDIA_VISUAL_USER_SELECTED` (Android 14+): Aurora reconoce el "acceso limitado" y no vuelve a preguntar.
+- Cada permiso se pregunta una sola vez, también si se responde "No permitir" (ajuste `permisos_preguntados`). Si el diálogo se interrumpe sin respuesta, se pregunta la próxima vez.
+
+**Por qué:** con "acceso limitado", Android retira `READ_MEDIA_VIDEO` al cerrar la app si no se declara el otro permiso. Aurora lo veía como faltante y lo pedía en cada apertura. No parece exclusivo de Xiaomi: aplica a Android 14+. Las carpetas elegidas se leen igual sin ese permiso.
+
+**Archivos:** `MainActivity.kt`, `AndroidManifest.xml`, `gradle.properties`, `ARQUITECTURA.md`.
+**Pruebas:** `desktopTest` pasa (171) y `assembleRelease` compila.
+**Pendiente:** probar en un teléfono con Android 14+ (acceso limitado, permitir todo y no permitir) y confirmar en el Xiaomi 14C; publicar la Release.
+
 ## 2026-12-15 — Instalador de Windows de la 0.5.3 publicado
 **Qué:** `Aurora-0.5.3.exe` (106 MB, con VLC adentro) compilado en Windows y subido a la Release v0.5.3, que ya tiene los cuatro archivos: APK, .deb, AppImage y .exe. `LEEME.md` enlaza a la 0.5.3 y el APK de `AURORA-APP/` pasa a ser el de esa versión.
 **Pruebas:** las de escritorio pasan en Windows y la versión portable abre bien.
