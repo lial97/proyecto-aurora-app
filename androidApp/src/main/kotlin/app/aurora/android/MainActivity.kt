@@ -25,9 +25,39 @@ class MainActivity : ComponentActivity() {
     }
 
     // La interfaz se muestra al instante (con la biblioteca guardada). El permiso para leer la música y los videos
-    // solo se pide si falta; al darlo se vuelve a buscar, para completar los datos con el índice de Android.
+    // solo se pide si falta y una única vez (las carpetas elegidas se leen igual sin él); al darlo se vuelve a buscar,
+    // para completar los datos con el índice de Android.
     private val askPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        // Vacío = el diálogo se interrumpió sin respuesta: se vuelve a preguntar la próxima vez.
+        if (result.isNotEmpty()) {
+            val store = app.aurora.AuroraRuntime.get(this).platform.store
+            store.put(ASKED_PERMISSIONS, (askedPermissions() + result.keys).joinToString(","))
+        }
         if (result.values.any { it }) app.aurora.AuroraRuntime.get(this).library.let { it.rescan(quiet = it.state.value.scanned.isNotEmpty()) }
+    }
+
+    /** Permisos que el usuario ya respondió, con sí o con no. */
+    private fun askedPermissions(): Set<String> =
+        app.aurora.AuroraRuntime.get(this).platform.store.get(ASKED_PERMISSIONS).orEmpty().split(',').filter { it.isNotEmpty() }.toSet()
+
+    private fun isGranted(permission: String) =
+        androidx.core.content.ContextCompat.checkSelfPermission(this, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** Pide lo que falte para leer la biblioteca, sin repetir lo que ya se respondió. */
+    private fun askMissingPermissions() {
+        // La notificación de reproducción (sesión multimedia) no necesita POST_NOTIFICATIONS en Android 13+:
+        // comprobado en Android 16 con el permiso negado.
+        val needed = if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO)
+        else listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        // Android 14+: con "acceso limitado" READ_MEDIA_VIDEO sigue negado; lo que queda dado es este otro permiso.
+        val limited = Build.VERSION.SDK_INT >= 34 && isGranted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+        val asked = askedPermissions()
+        val missing = needed.filter { !isGranted(it) && it !in asked && !(limited && it == Manifest.permission.READ_MEDIA_VIDEO) }
+        if (missing.isEmpty()) return
+        val request = if (Build.VERSION.SDK_INT >= 34 && Manifest.permission.READ_MEDIA_VIDEO in missing) {
+            missing + Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+        } else missing
+        askPermissions.launch(request.toTypedArray())
     }
 
     private fun showUi() {
@@ -82,18 +112,8 @@ class MainActivity : ComponentActivity() {
             pickTree.launch(initial)
             d.await()
         }
-        val perms = if (Build.VERSION.SDK_INT >= 33) {
-            // La notificación de reproducción (sesión multimedia) no necesita POST_NOTIFICATIONS en Android 13+:
-            // comprobado en Android 16 con el permiso negado.
-            arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO)
-        } else {
-            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-        }
         showUi()
-        val missing = perms.filter {
-            androidx.core.content.ContextCompat.checkSelfPermission(this, it) != android.content.pm.PackageManager.PERMISSION_GRANTED
-        }
-        if (missing.isNotEmpty()) askPermissions.launch(missing.toTypedArray())
+        askMissingPermissions()
         openFromWidget(intent)
         androidx.core.content.ContextCompat.registerReceiver(
             this, pipReceiver, android.content.IntentFilter(PIP_TOGGLE), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
@@ -235,3 +255,6 @@ class MainActivity : ComponentActivity() {
 
 /** Acción del botón reproducir/pausa de la ventanita de imagen en imagen. */
 private const val PIP_TOGGLE = "app.aurora.music.PIP_TOGGLE"
+
+/** Ajuste guardado: permisos ya respondidos, separados por comas. */
+private const val ASKED_PERMISSIONS = "permisos_preguntados"

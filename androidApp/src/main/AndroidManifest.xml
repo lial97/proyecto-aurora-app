@@ -4,6 +4,8 @@
     <!-- Android 13+: permisos separados para audio y video -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- Android 14+: "Permitir el acceso limitado". Sin declararlo, Android olvida la respuesta al cerrar la app -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <!-- Android 12 y anteriores -->
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
