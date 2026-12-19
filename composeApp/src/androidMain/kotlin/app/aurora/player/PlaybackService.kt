@@ -63,8 +63,9 @@ class PlaybackService : MediaSessionService() {
             .build()
         val player = AuroraSessionPlayer(exo, app)
         sessionPlayer = player
-        // En pausa la notificación se puede descartar enseguida (Media3 la dejaba fija 10 minutos).
-        setForegroundServiceTimeoutMs(0)
+        // En pausa, el servicio sigue en primer plano 10 minutos (el máximo de Media3). Con 0 dejaba de estarlo al
+        // instante y Android podía cerrar Aurora a los pocos segundos. A cambio, la notificación queda fija ese tiempo.
+        setForegroundServiceTimeoutMs(DEFAULT_FOREGROUND_SERVICE_TIMEOUT_MS)
         setMediaNotificationProvider(LockScreenAwareProvider(DefaultMediaNotificationProvider.Builder(this).build()))
         // Tocar la notificación abre la app.
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
