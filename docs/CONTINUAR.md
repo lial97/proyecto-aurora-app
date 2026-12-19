@@ -26,10 +26,11 @@ bash scripts/medir-android.sh arranque|memoria|cpu|cuadros   # rendimiento (ver 
   - El usuario usa el celular mientras se prueba. Mirar la pantalla antes de tocar, no cambiar sus ajustes sin devolverlos y avisar de cualquier toque equivocado.
 - **Capturas sin el celular:** pruebas temporales en `composeApp/src/desktopTest`, con `ImageComposeScene` de 360–420 dp. La variable `AURORA_SHOTS=/ruta` guarda las imágenes. Ejemplos: `ScrollMemoryTest.kt` y `ContextMenuTest.kt`.
 
-## Estado actual (2026-12-19, v0.5.5, rama `version-0.5.5`)
+## Estado actual (2026-12-19, v0.5.5)
 
-- **Hecho, sin publicar:** la pausa mantiene el servicio en primer plano 10 minutos , "Corregir automáticamente" (etapa 1) y letra plana de lyrics.ovh. Detalle en la bitácora.
-- **Pendiente:** probar todo en el A35 y, con el visto bueno del usuario, publicar la Release.
+- **Publicada la 0.5.5** (Release v0.5.5 con APK, .deb y AppImage; falta el .exe de Windows).
+- **Trae:** pausa de 10 minutos en Android (también en la pantalla de bloqueo de Samsung), "Corregir automáticamente" (etapa 1), letra plana de lyrics.ovh y los fallos que encontraron las pruebas automáticas (`docs/PRUEBAS.md`).
+- **Pendiente:** instalador de Windows, "Corregir automáticamente" por sonido (etapa 2) y reanudar desde los auriculares cuando Android cerró la app.
 
 ## Estado anterior (2026-12-14, v0.5.3)
 
