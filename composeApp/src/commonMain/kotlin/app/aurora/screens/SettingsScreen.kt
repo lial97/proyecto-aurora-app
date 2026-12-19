@@ -683,8 +683,8 @@ private fun LyricsSettingsSection(state: AppState, ctx: SettingsCtx) {
     val (count, bytes) = remember(version) { state.lyricsRepo.cacheStats() }
     Header("Letras", "Letra sincronizada, tipo karaoke.")
     Group("Descarga") {
-        SettingRow(ctx, AuroraIcon.Download, "Descargar letras automáticamente", "Al empezar cada canción, desde LRCLIB (gratis)",
-            help = "Solo se envían el título, el artista, el álbum y la duración. Las letras se guardan en Aurora para usarlas sin conexión y no volver a descargarlas.") {
+        SettingRow(ctx, AuroraIcon.Download, "Descargar letras automáticamente", "Al empezar cada canción, desde LRCLIB o lyrics.ovh (gratis)",
+            help = "Primero se busca la letra sincronizada en LRCLIB; si no está, la letra sin tiempos en lyrics.ovh. Solo se envían el título, el artista, el álbum y la duración. Las letras se guardan en Aurora para usarlas sin conexión y no volver a descargarlas.") {
             Switch(auto, "Descargar letras automáticamente", { state.lyricsRepo.setAutoDownload(it) })
         }
         SettingRow(ctx, AuroraIcon.Lyrics, "Guardar como archivo .lrc", if (auto) "Junto a la canción, con el mismo nombre" else "Necesita la descarga automática", enabled = auto,
@@ -794,7 +794,7 @@ private fun AboutSection(state: AppState) {
                     "VLC / libVLC" to "LGPL-2.1 (vlcj: GPL-3.0)",
                     "jaudiotagger" to "LGPL-2.1",
                     "Kotlin, Compose Multiplatform, kotlinx" to "Apache-2.0",
-                    "Letras: LRCLIB" to "Servicio libre y gratuito",
+                    "Letras: LRCLIB y lyrics.ovh" to "Servicios gratuitos",
                     "Fuentes de los temas (Syne, DM Sans, Archivo, Fraunces, Nunito, Cormorant, Jost, Chakra Petch, Inter, Bebas Neue, Barlow, Manrope)" to "SIL Open Font License",
                 ).forEach { (what, lic) ->
                     Row { BasicText(what, style = Ui.type.body, modifier = Modifier.weight(1f)); BasicText(lic, style = Ui.type.caption.copy(color = c.ink)) }

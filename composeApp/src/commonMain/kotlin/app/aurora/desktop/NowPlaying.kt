@@ -175,15 +175,19 @@ private fun LyricsToolbar(
     val synced = l is LyricsState.Found && l.synced
     Row(modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val src = when {
-            l is LyricsState.Found -> if (l.source == LyricsSource.LRCLIB) "LRCLIB" else if (l.source == LyricsSource.FILE) "Archivo" else "Ejemplo"
+            l is LyricsState.Found -> when (l.source) {
+                LyricsSource.LRCLIB -> "LRCLIB"; LyricsSource.OVH -> "lyrics.ovh"; LyricsSource.FILE -> "Archivo"; LyricsSource.SAMPLE -> "Ejemplo"
+            }
             else -> null
         }
         if (src != null) Row(Modifier.surface(Ui.shapes.chip).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(7.dp).background(if (synced) c.accent else c.mute, RoundedCornerShape(50)))
-            BasicText(src + if (synced) "" else " · sin sincronizar", style = Ui.type.caption.copy(color = c.ink, fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(start = 6.dp))
+            BasicText(src + if (synced) "" else " · sin tiempos", style = Ui.type.caption.copy(color = c.ink, fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(start = 6.dp))
         } else BasicText(lyricsStatus(l), style = Ui.type.caption, maxLines = 1)
         Spacer(Modifier.weight(1f))
-        if (l is LyricsState.NotFound || (l is LyricsState.Found && !l.synced) || l == LyricsState.Disabled) {
+        // Con letra sin sincronizar va como ícono: con el texto, la barra no cabía y se perdía "Enfoque".
+        if (l is LyricsState.Found && !l.synced) IconButton(AuroraIcon.Refresh, "Buscar de nuevo", { state.loadLyrics(track, force = true) })
+        else if (l is LyricsState.NotFound || l == LyricsState.Disabled) {
             Chip("Buscar de nuevo", false, { state.loadLyrics(track, force = true) }, icon = AuroraIcon.Refresh)
         }
         if (synced) {

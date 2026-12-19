@@ -639,6 +639,9 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
         edits.set(now.id, edit)
         changeQuietly(now.id, edit::applyTo)
         if (found.customCover) covers.invalidate(now.id)
+        // Si está sonando sin letra (p. ej. "Falta el artista"), ahora sí se puede buscar. La que ya se ve no cambia.
+        val playing = player.state.value.current
+        if (playing?.id == now.id && lyrics is app.aurora.data.LyricsState.NotFound) { lyricsFor = null; loadLyrics(playing) }
     }
 
     /** Deja la canción como estaba antes de corregirse sola, y no la vuelve a tocar. */

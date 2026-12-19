@@ -12,14 +12,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -152,16 +151,38 @@ fun LyricsView(
         val found = lyrics as? LyricsState.Found
         when {
             found != null && found.synced -> KaraokeLines(found.lines, playback, onSeek, Modifier.weight(1f).fillMaxWidth(), offsetMs, textScale * (if (Ui.prefs.bigLyrics) 1.25f else 1f))
-            found?.plain != null -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                BasicText(found.plain, style = type.body.copy(lineHeight = type.body.fontSize * 1.6f))
-            }
-            lyrics == LyricsState.Loading -> EmptyState("Buscando la letra…", "Se busca en LRCLIB por título, artista y duración.", Modifier.weight(1f))
+            found?.plain != null -> PlainLines(found.plain, Modifier.weight(1f).fillMaxWidth(), textScale * (if (Ui.prefs.bigLyrics) 1.25f else 1f))
+            lyrics == LyricsState.Loading -> EmptyState("Buscando la letra…", "Se busca por título, artista y duración.", Modifier.weight(1f))
             lyrics == LyricsState.Instrumental -> EmptyState("Instrumental", "Esta canción no tiene letra.", Modifier.weight(1f))
             else -> EmptyState(
                 "Sin letra",
                 "Puedes poner un archivo .lrc con el mismo nombre junto a la canción, o pulsar \"Buscar de nuevo\".",
                 Modifier.weight(1f),
             )
+        }
+    }
+}
+
+/** Letra sin tiempos: la misma letra grande del karaoke, sin línea activa; se lee deslizando. */
+@Composable
+private fun PlainLines(text: String, modifier: Modifier, textScale: Float) {
+    val theme = Ui.theme
+    val style = Ui.type.lyric.let { it.copy(fontSize = it.fontSize * textScale, lineHeight = it.lineHeight * textScale, color = Ui.colors.ink) }
+    val lines = remember(text) { text.lines().map { it.trim() } }
+    // Otra canción empieza desde arriba.
+    val listState = remember(text) { androidx.compose.foundation.lazy.LazyListState() }
+    BoxWithConstraints(modifier) {
+        LazyColumn(
+            state = listState,
+            // Deja el primer y el último verso fuera de los bordes desvanecidos.
+            contentPadding = PaddingValues(top = maxHeight * .14f, bottom = maxHeight * .3f),
+            verticalArrangement = Arrangement.spacedBy(if (Ui.isDesktop) 22.dp else 16.dp),
+            modifier = Modifier.fillMaxSize().fadingEdges(),
+        ) {
+            itemsIndexed(lines) { _, line ->
+                // Un renglón en blanco separa estrofas.
+                if (line.isEmpty()) Spacer(Modifier.height(8.dp)) else BasicText(theme.title(line), style = style, modifier = Modifier.fillMaxWidth())
+            }
         }
     }
 }
@@ -293,11 +314,15 @@ fun MiniKaraoke(lyrics: LyricsState, playback: PlaybackState, modifier: Modifier
     val theme = Ui.theme
     val found = lyrics as? LyricsState.Found
     if (found == null || !found.synced) {
-        val text = when {
-            found?.plain != null -> found.plain.lineSequence().filter { it.isNotBlank() }.take(6).joinToString("\n")
-            else -> lyricsStatus(lyrics).ifEmpty { "Sin letra" }
-        }
-        BasicText(text, style = type.body.copy(color = if (found?.plain != null) c.ink else c.mute, lineHeight = type.body.fontSize * 1.5f), modifier = modifier)
+        if (found?.plain != null) {
+            val style = type.lyric.copy(fontSize = type.lyric.fontSize * .62f * textScale, lineHeight = type.lyric.fontSize * .74f * textScale, color = c.ink)
+            val verses = remember(found.plain) { found.plain.lines().filter { it.isNotBlank() } }
+            LazyColumn(
+                state = remember(found.plain) { androidx.compose.foundation.lazy.LazyListState() },
+                verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 60.dp),
+                modifier = modifier.clipToBounds().fadeBottom(),
+            ) { itemsIndexed(verses) { _, v -> BasicText(theme.title(v.trim()), style = style, modifier = Modifier.fillMaxWidth()) } }
+        } else BasicText(lyricsStatus(lyrics).ifEmpty { "Sin letra" }, style = type.body.copy(color = c.mute, lineHeight = type.body.fontSize * 1.5f), modifier = modifier)
         return
     }
     val lines = found.lines

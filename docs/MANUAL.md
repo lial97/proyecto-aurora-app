@@ -226,7 +226,8 @@ exacto donde la dejaste.
 ## 9. Letras tipo karaoke
 
 Cuando una canción empieza, Aurora busca su letra **sola** en LRCLIB, un servicio gratuito. Si la encuentra
-sincronizada, la línea que suena se resalta y la letra avanza con la música.
+sincronizada, la línea que suena se resalta y la letra avanza con la música. Si LRCLIB no la tiene, la busca en
+**lyrics.ovh**: se ve con la misma letra grande, pero sin avanzar sola; deslízala para leerla.
 
 - **Toca una línea** para saltar a ese momento de la canción.
 - **Si la letra va adelantada o atrasada**, usa los botones de sincronía: cada toque la mueve **medio segundo**.
@@ -435,7 +436,7 @@ dejar la banda en cero.
 
 ### Letras
 
-- **Descargar letras automáticamente** desde LRCLIB al empezar cada canción.
+- **Descargar letras automáticamente** desde LRCLIB o lyrics.ovh al empezar cada canción.
 - **Guardar como archivo .lrc**: guarda la letra junto a la canción, con el mismo nombre. En Android quizá tengas que
   tocar **Dar permiso** y volver a elegir tu carpeta de música.
 - **Preferir archivo .lrc**: si ya tienes una letra junto a la canción o dentro del archivo, se usa esa en vez de
@@ -508,7 +509,7 @@ evitar:
 
 | Para qué | A dónde | Qué se envía | Cómo apagarlo |
 |---|---|---|---|
-| Letras | LRCLIB | Título, artista, álbum y duración de la canción | Ajustes → Letras → **Descargar letras automáticamente** |
+| Letras | LRCLIB y, si no la tiene, lyrics.ovh | Título, artista, álbum y duración de la canción (a lyrics.ovh, solo título y artista) | Ajustes → Letras → **Descargar letras automáticamente** |
 | Corregir datos, tempo y portadas | MusicBrainz, AcousticBrainz y Cover Art Archive | Solo el título y el artista que escribes | Solo se usa cuando tú lo pides |
 | Corregir automáticamente (viene apagado) | MusicBrainz y Cover Art Archive | El título y el artista, o el nombre del archivo, de las canciones con datos dudosos | Ajustes → Biblioteca → **Corregir automáticamente** |
 | Género de tus artistas | MusicBrainz | El nombre de cada artista, una sola vez | Ajustes → Biblioteca → **Buscar el género de tus artistas** |

@@ -28,8 +28,8 @@ bash scripts/medir-android.sh arranque|memoria|cpu|cuadros   # rendimiento (ver 
 
 ## Estado actual (2026-12-19, v0.5.5, rama `version-0.5.5`)
 
-- **Hecho, sin publicar:** la pausa mantiene el servicio en primer plano 10 minutos y "Corregir automáticamente" (etapa 1). Detalle en la bitácora.
-- **Pendiente:** probar ambas en el A35 y, con el visto bueno del usuario, publicar la Release.
+- **Hecho, sin publicar:** la pausa mantiene el servicio en primer plano 10 minutos , "Corregir automáticamente" (etapa 1) y letra plana de lyrics.ovh. Detalle en la bitácora.
+- **Pendiente:** probar todo en el A35 y, con el visto bueno del usuario, publicar la Release.
 
 ## Estado anterior (2026-12-14, v0.5.3)
 

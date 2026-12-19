@@ -262,6 +262,7 @@ VLC en escritorio (`VlcAudioEngine`), pendiente Media3 en Android y AVPlayer en 
 3. LRCLIB `GET /api/get?track_name&artist_name&album_name&duration`; si no hay sincronizada,
    `GET /api/search?track_name&artist_name` y `?q=` → `pickBest()` (sincronizada, ±8 s, título parecido).
    User-Agent propio; reintentos con espera ante 503/429.
+   Sin letra en LRCLIB: `lyrics.ovh /v1/{artista}/{título}` → letra plana (`LyricsSource.OVH`), con la letra del tema.
 4. `parseLrc()` → `LyricLine(startMs, text, words)`; `sungChars()` calcula el relleno del karaoke.
 5. `LyricsView` interpola la posición por fotograma (`rememberSmoothPositionMs`) y solo recompone la línea activa.
 6. Ajuste "Descargar letras automáticamente" (clave `letras_auto`).
