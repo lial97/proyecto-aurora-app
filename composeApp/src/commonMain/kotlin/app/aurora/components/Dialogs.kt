@@ -56,6 +56,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -134,6 +135,21 @@ fun DialogHost(
                                 BasicText(t.filePath?.substringAfterLast('/') ?: t.artist, style = Ui.type.rowSubtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Icon(AuroraIcon.Sparkle, Ui.colors.accent, size = 18.dp)
+                        }
+                    }
+                    val fixed = remember(state.statsVersion) { state.autoFixedTracks() }
+                    if (fixed.isNotEmpty()) {
+                        BasicText("Corregidas automáticamente", style = Ui.type.rowTitle, modifier = Modifier.padding(top = 18.dp))
+                        BasicText("Los archivos no se modificaron.", style = Ui.type.rowSubtitle, modifier = Modifier.padding(bottom = 8.dp))
+                        fixed.forEach { t ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                                RowArt(t, 40.dp)
+                                Column(Modifier.padding(horizontal = 12.dp).weight(1f)) {
+                                    BasicText("${t.title} · ${t.artist}", style = Ui.type.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    BasicText(t.filePath?.substringAfterLast('/').orEmpty(), style = Ui.type.rowSubtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Chip("Deshacer", false, { state.undoAutoFix(t) })
+                            }
                         }
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.End) { Chip("Cerrar", false, dismiss) }
@@ -466,7 +482,7 @@ private fun BoxScope.NameDialog(
                 textStyle = Ui.type.body, cursorBrush = SolidColor(Ui.colors.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (ok) onDone(value.text) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus).typingField().onPreviewKeyEvent {
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).typingField().semantics { contentDescription = placeholder.ifBlank { title } }.onPreviewKeyEvent {
                     if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent it.key == Key.Enter || it.key == Key.Escape
                     when (it.key) {
                         Key.Enter -> { if (ok) onDone(value.text); true }
@@ -728,7 +744,7 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit) {
         BasicText(label, style = Ui.type.caption, modifier = Modifier.padding(bottom = 4.dp))
         Box(Modifier.fillMaxWidth().surface(Ui.shapes.chip).padding(horizontal = 12.dp, vertical = 9.dp)) {
             BasicTextField(value, onChange, singleLine = true, textStyle = Ui.type.body, cursorBrush = SolidColor(Ui.colors.accent),
-                modifier = Modifier.fillMaxWidth().typingField())
+                modifier = Modifier.fillMaxWidth().typingField().semantics { contentDescription = label })
         }
     }
 }

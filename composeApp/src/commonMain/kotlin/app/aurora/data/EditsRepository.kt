@@ -20,5 +20,9 @@ class EditsRepository(private val store: KeyValueStore) {
         listOf(e.title, e.artist, e.album, e.year?.toString(), e.genre, if (e.customCover) "1" else null, e.bpm?.toString()).joinToString("\t") { esc(it.orEmpty()) },
     )
 
+    /** La corrección tal como está guardada, para poder volver a ella con [restore] (`null` = no había). */
+    fun saved(id: String): String? = store.get("edit|$id")
+    fun restore(id: String, saved: String?) = store.put("edit|$id", saved)
+
     fun apply(tracks: List<Track>): List<Track> = tracks.map { t -> get(t.id)?.applyTo(t) ?: t }
 }

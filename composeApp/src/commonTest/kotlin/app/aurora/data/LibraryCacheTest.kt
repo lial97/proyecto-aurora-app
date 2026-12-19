@@ -11,7 +11,7 @@ class LibraryCacheTest {
     private val song = Track(
         "a", "Canción \"con\" comillas", "Artista", "Álbum", 237, MediaType.AUDIO, bpm = 120, genre = "Pop", year = 2009,
         releaseDate = "2009-03-01", dateAddedMs = 1_700_000_000_000L, filePath = "/m/a.mp3", coverUri = "embedded",
-        format = "MP3", bitrateKbps = 320, sampleRateHz = 44100, bitsPerSample = 16, plainLyrics = "línea 1\nlínea 2",
+        format = "MP3", bitrateKbps = 320, sampleRateHz = 44100, bitsPerSample = 16, plainLyrics = "línea 1\nlínea 2", artistFromName = true,
     )
     private val video = Track("v", "Clip", "Artista desconocido", "Álbum desconocido", 106, MediaType.VIDEO, filePath = "/v/clip.mp4")
 

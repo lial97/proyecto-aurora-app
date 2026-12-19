@@ -64,6 +64,8 @@ data class Track(
     /** Tamaño del archivo en bytes. */
     val fileSizeBytes: Long? = null,
     val metadataSource: MetadataSource = MetadataSource.FILE_TAGS,
+    /** El archivo no trae artista: se dedujo de su nombre ("Título - Artista"), y podría estar al revés. */
+    val artistFromName: Boolean = false,
 ) {
     val hasCover: Boolean get() = coverUri != null || coverRecipe != null
 }
@@ -95,6 +97,7 @@ data class TrackEdit(
         year = year ?: t.year, genre = genre ?: t.genre, bpm = bpm ?: t.bpm,
         coverUri = if (customCover) CUSTOM_COVER else t.coverUri,
         metadataSource = if (title != null || artist != null) MetadataSource.USER else t.metadataSource,
+        artistFromName = t.artistFromName && title == null && artist == null,
     )
 
     /** Una corrección nueva sobre otra anterior: lo nuevo manda y lo anterior se conserva. */

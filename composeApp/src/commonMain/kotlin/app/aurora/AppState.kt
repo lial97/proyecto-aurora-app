@@ -3,8 +3,12 @@ package app.aurora
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.mapNotNull
 import org.jetbrains.compose.resources.decodeToImageBitmap
+import app.aurora.domain.isAutoFixCandidate
 import app.aurora.domain.needsCorrection
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -109,6 +113,8 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
     val metadata = app.aurora.data.MetadataRepository(platform.http)
     private val tempos = app.aurora.data.TempoRepository(platform.store, platform.http, metadata)
     private val artistGenres = app.aurora.data.ArtistGenreRepository(platform.store, metadata)
+
+    private val autoFix = app.aurora.data.AutoFixRepository(platform.store, metadata)
 
     /** Género de cada canción (por id) que se pudo averiguar: lo usan las mezclas. */
     var genres by mutableStateOf<Map<String, app.aurora.domain.Genre>>(emptyMap())
@@ -225,6 +231,9 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
         private set
 
     init {
+        // Antes que la cola guardada (puede volver enseguida): si no, el aleatorio la mezclaría otra vez.
+        if (platform.store.get(KEY_SHUFFLE) == "1" && !player.state.value.shuffle) player.toggleShuffle()
+        if (platform.store.get(KEY_REPEAT) == "1" && !player.state.value.repeatOne) player.toggleRepeat()
         // Con la biblioteca guardada, la música ya se ve; el escaneo corre callado de fondo.
         library.startupScan()
         // Las preferencias se aplican al instante y cada vez que cambian.
@@ -285,11 +294,16 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
                 if (l.scannedOnce) lookUpArtistGenres() // lo que quedó pendiente por falta de conexión
             }
         }
+        // "Corregir automáticamente": sigue donde quedó al volver a abrir la app o al activarlo.
+        scope.launch { prefsRepo.prefs.map { it.autoFix }.distinctUntilChanged().collectLatest { on -> if (on) runAutoFix() } }
         // El modo aleatorio se recuerda (notificación, widgets y app lo comparten).
-        if (platform.store.get(KEY_SHUFFLE) == "1" && !player.state.value.shuffle) player.toggleShuffle()
         scope.launch {
             var last: Boolean? = null
             player.state.collect { p -> if (p.shuffle != last) { if (last != null) platform.store.put(KEY_SHUFFLE, if (p.shuffle) "1" else "0"); last = p.shuffle } }
+        }
+        // "Repetir esta canción" también.
+        scope.launch {
+            player.state.map { it.repeatOne }.distinctUntilChanged().drop(1).collect { platform.store.put(KEY_REPEAT, if (it) "1" else "0") }
         }
         // La letra se busca al empezar cada canción (archivo .lrc, letras guardadas o LRCLIB), también con la
         // app cerrada (widgets, notificación): así queda guardada para la próxima vez.
@@ -318,8 +332,11 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
 
     companion object {
         const val KEY_SHUFFLE = "aleatorio"
+        const val KEY_REPEAT = "repetir_una"
         const val KEY_LAST = "ultima_cancion"
         const val KEY_RESUME = "resume"
+        /** Orden original de la cola guardada, si estaba en aleatorio. */
+        const val KEY_RESUME_ORDER = "resume_orden"
         private const val KEY_SEARCHES = "busquedas_recientes"
         const val DAILY_MIX_ID = "mix-today"
         /** Canciones de la mezcla que deben sonar antes de preguntar si gustó. */
@@ -433,6 +450,8 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
     fun saveResumePoint(p: app.aurora.player.PlaybackState) {
         if (!prefsRepo.prefs.value.resume || p.current?.filePath == null) return
         platform.store.put(KEY_RESUME, (listOf(p.index.toString(), p.positionSec.toString()) + p.queue.map { it.id }).joinToString("\n"))
+        val order = p.unshuffled.joinToString("\n") { it.id }.ifEmpty { null }
+        if (order != platform.store.get(KEY_RESUME_ORDER)) platform.store.put(KEY_RESUME_ORDER, order)
     }
 
     private var restored = false
@@ -452,7 +471,8 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
         val ids = lines.drop(2)
         val queue = ids.mapNotNull { byId[it] }
         val cur = ids.getOrNull(index)?.let { byId[it] } ?: return
-        player.restore(queue, queue.indexOf(cur), pos)
+        val order = platform.store.get(KEY_RESUME_ORDER)?.split('\n').orEmpty().mapNotNull { byId[it] }
+        player.restore(queue, queue.indexOf(cur), pos, order)
         source = "Donde lo dejaste"
         playingPlaylistId = null
     }
@@ -462,14 +482,12 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
     /** [minutes] > 0: pausa en ese tiempo; -1: al terminar la canción; 0: cancelar. */
     fun setSleep(minutes: Int) {
         sleepJob?.cancel()
+        player.pauseAtTrackEnd(null)
         sleep = null
         if (minutes == 0) { show("Temporizador cancelado"); return }
         if (minutes < 0) {
-            val id = player.state.value.current?.id
             sleep = SleepTimer(null, true, "Al terminar la canción")
-            sleepJob = scope.launch {
-                player.state.collect { s -> if (s.current?.id != id) { player.pauseIfPlaying(); sleep = null; show("Pausado: terminó la canción"); sleepJob?.cancel() } }
-            }
+            player.pauseAtTrackEnd { paused -> sleep = null; if (paused) show("Pausado: terminó la canción") }
             show("Se pausará al terminar la canción")
             return
         }
@@ -537,6 +555,7 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
     fun editTrack(track: Track, e: app.aurora.domain.TrackEdit, writeToFile: Boolean) {
         // Se suma a lo corregido antes (si no, al volver a escanear se perdía lo anterior).
         edits.set(track.id, e.mergedOnto(edits.get(track.id)))
+        autoFix.mark(track.id, app.aurora.data.AutoFixStatus.MANUAL)
         library.applyEdit(track.id, e)
         player.updateTrack(e.applyTo(track))
         statsVersion++
@@ -585,7 +604,74 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
 
     /** Canciones con datos dudosos ("00000.mp3", sin artista…), candidatas a "Corregir datos". */
     fun tracksNeedingFix(): List<Track> = library.state.value.tracks.filter {
-        it.mediaType == MediaType.AUDIO && it.filePath != null && it.needsCorrection()
+        it.mediaType == MediaType.AUDIO && it.filePath != null &&
+            (it.needsCorrection() || it.artistFromName && autoFix.status(it.id) == app.aurora.data.AutoFixStatus.REVIEW)
+    }
+
+    // --- Corrección automática ---
+
+    /** Canciones que Aurora corrigió sola (se pueden deshacer). */
+    fun autoFixedTracks(): List<Track> = library.state.value.scanned.filter {
+        it.mediaType == MediaType.AUDIO && autoFix.status(it.id) == app.aurora.data.AutoFixStatus.FIXED
+    }
+
+    /** Canciones que la corrección automática todavía no ha mirado. */
+    fun autoFixPending(): Int = library.state.value.scanned.count(::awaitsAutoFix)
+
+    /** Con un título o artista puesto a mano no se toca: manda lo del usuario. */
+    private fun awaitsAutoFix(t: Track) = t.isAutoFixCandidate() && autoFix.status(t.id) == null &&
+        edits.get(t.id).let { it?.title == null && it?.artist == null }
+
+    private suspend fun runAutoFix() = autoFix.run(
+        // Al azar: si todas las copias de Aurora preguntaran a la vez, MusicBrainz las bloquearía.
+        firstDelayMs = kotlin.random.Random.nextLong(5_000, 60_000),
+        next = {
+            library.state.filter { it.scannedOnce }.map { it.scanned }.distinctUntilChanged()
+                .mapNotNull { list -> list.firstOrNull(::awaitsAutoFix) }.first()
+        },
+        apply = ::applyAutoFix,
+        review = { autoFix.mark(it.id, app.aurora.data.AutoFixStatus.REVIEW); statsVersion++ },
+    )
+
+    /** Aplica una coincidencia segura, sin avisos ni tocar la letra que suena. Nunca escribe en el archivo. */
+    private suspend fun applyAutoFix(track: Track, c: app.aurora.data.MetadataCandidate) {
+        // La portada del disco solo si la canción no tiene una.
+        val cover = c.releaseId?.takeIf { covers.get(track) == null }?.let { metadata.cover(it) }
+        // Mientras se buscaba, el usuario pudo corregirla o borrarla.
+        val now = library.state.value.scanned.firstOrNull { it.id == track.id }?.takeIf(::awaitsAutoFix) ?: return
+        val old = edits.get(now.id)
+        val found = app.aurora.domain.TrackEdit(
+            title = c.title, artist = c.artist, album = c.album, year = c.year, genre = c.genre,
+            customCover = cover != null && platform.files.write(coverKey(now.id), cover),
+        )
+        autoFix.markFixed(now, edits.saved(now.id))
+        // Lo que ya había cambiado el usuario (álbum, género…) se conserva.
+        val edit = old?.mergedOnto(found) ?: found
+        edits.set(now.id, edit)
+        changeQuietly(now.id, edit::applyTo)
+        if (found.customCover) covers.invalidate(now.id)
+        // Si está sonando sin letra (p. ej. "Falta el artista"), ahora sí se puede buscar. La que ya se ve no cambia.
+        val playing = player.state.value.current
+        if (playing?.id == now.id && lyrics is app.aurora.data.LyricsState.NotFound) { lyricsFor = null; loadLyrics(playing) }
+    }
+
+    /** Deja la canción como estaba antes de corregirse sola, y no la vuelve a tocar. */
+    fun undoAutoFix(track: Track) {
+        val undo = autoFix.undoOf(track.id) ?: return
+        val added = edits.get(track.id)?.customCover == true
+        edits.restore(track.id, undo.oldEdit)
+        autoFix.mark(track.id, app.aurora.data.AutoFixStatus.UNDONE)
+        changeQuietly(track.id, undo.restore)
+        if (added && edits.get(track.id)?.customCover != true) {
+            platform.files.delete(coverKey(track.id))
+            scope.launch { covers.invalidate(track.id) }
+        }
+    }
+
+    private fun changeQuietly(id: String, change: (Track) -> Track) {
+        library.updateTrack(id, change)
+        player.state.value.queue.firstOrNull { it.id == id }?.let { player.updateTrack(change(it)) }
+        statsVersion++
     }
 
     fun show(message: String, actionLabel: String? = null, action: (() -> Unit)? = null) {
@@ -631,7 +717,7 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
             if (player.state.value.current == null) {
                 source = from
                 playingPlaylistId = playlistId
-                player.restore(closed.queue, closed.index, closed.positionSec)
+                player.restore(closed.queue, closed.index, closed.positionSec, closed.unshuffled)
                 saveResumePoint(player.state.value)
             }
         }
@@ -712,8 +798,8 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
             if (track.id in lists.liked.value) lists.toggleLike(track.id)
             userPlaylists = lists.playlists.value
             liked = lists.liked.value
-            val queueState = player.state.value
-            queueState.queue.indices.firstOrNull { it != queueState.index && queueState.queue[it].id == track.id }?.let(player::removeFromQueue)
+            // De atrás hacia adelante: la canción puede estar varias veces en la cola.
+            player.state.value.let { s -> s.queue.indices.reversed().filter { it != s.index && s.queue[it].id == track.id } }.forEach(player::removeFromQueue)
             show("Eliminada: ${track.title}")
         }
     }

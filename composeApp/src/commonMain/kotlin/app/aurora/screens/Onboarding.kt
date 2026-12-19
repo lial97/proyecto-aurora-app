@@ -532,11 +532,22 @@ private fun FolderStep(state: AppState, type: MediaType) {
             }
         }
     }
+    val autoFix = state.prefsRepo.prefs.collectAsState().value.autoFix
+    if (!video) Row(Modifier.padding(top = 18.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            BasicText("Corregir los datos de mis canciones automáticamente", style = Ui.type.rowTitle)
+            BasicText(
+                "Se envían a MusicBrainz el título y el artista, o el nombre del archivo, de las canciones con datos dudosos.",
+                style = Ui.type.caption.copy(color = c.mute), modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        app.aurora.components.Switch(autoFix, "Corregir los datos de mis canciones automáticamente", { v -> state.prefsRepo.update { it.copy(autoFix = v) } })
+    }
     val where = if (state.platform.isDesktop) "de tu equipo" else "de tu teléfono"
     Row(Modifier.padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(AuroraIcon.Shield, c.mute, size = 18.dp)
         BasicText(
-            if (video) "Tus fotos y videos personales no se tocan." else "Aurora solo lee las carpetas que elijas. Nada sale $where.",
+            if (video) "Tus fotos y videos personales no se tocan." else "Aurora solo lee las carpetas que elijas. " + if (autoFix) "Tus archivos no salen $where." else "Nada sale $where.",
             style = Ui.type.caption.copy(color = c.mute), modifier = Modifier.padding(start = 8.dp),
         )
     }

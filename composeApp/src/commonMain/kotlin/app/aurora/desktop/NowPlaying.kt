@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -175,15 +176,19 @@ private fun LyricsToolbar(
     val synced = l is LyricsState.Found && l.synced
     Row(modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val src = when {
-            l is LyricsState.Found -> if (l.source == LyricsSource.LRCLIB) "LRCLIB" else if (l.source == LyricsSource.FILE) "Archivo" else "Ejemplo"
+            l is LyricsState.Found -> when (l.source) {
+                LyricsSource.LRCLIB -> "LRCLIB"; LyricsSource.OVH -> "lyrics.ovh"; LyricsSource.FILE -> "Archivo"; LyricsSource.SAMPLE -> "Ejemplo"
+            }
             else -> null
         }
         if (src != null) Row(Modifier.surface(Ui.shapes.chip).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(7.dp).background(if (synced) c.accent else c.mute, RoundedCornerShape(50)))
-            BasicText(src + if (synced) "" else " · sin sincronizar", style = Ui.type.caption.copy(color = c.ink, fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(start = 6.dp))
+            BasicText(src + if (synced) "" else " · sin tiempos", style = Ui.type.caption.copy(color = c.ink, fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(start = 6.dp))
         } else BasicText(lyricsStatus(l), style = Ui.type.caption, maxLines = 1)
         Spacer(Modifier.weight(1f))
-        if (l is LyricsState.NotFound || (l is LyricsState.Found && !l.synced) || l == LyricsState.Disabled) {
+        // Con letra sin sincronizar va como ícono: con el texto, la barra no cabía y se perdía "Enfoque".
+        if (l is LyricsState.Found && !l.synced) IconButton(AuroraIcon.Refresh, "Buscar de nuevo", { state.loadLyrics(track, force = true) })
+        else if (l is LyricsState.NotFound || l == LyricsState.Disabled) {
             Chip("Buscar de nuevo", false, { state.loadLyrics(track, force = true) }, icon = AuroraIcon.Refresh)
         }
         if (synced) {
@@ -209,7 +214,7 @@ internal fun Stepper(minus: String, plus: String, value: String, minusLabel: Str
         Box(Modifier.pressable(minusLabel, .92f, onClick = onMinus).padding(horizontal = 10.dp, vertical = 5.dp)) {
             BasicText(minus, style = Ui.type.body.copy(fontWeight = FontWeight.Bold))
         }
-        BasicText(value, style = Ui.type.caption.copy(color = c.ink, fontFeatureSettings = "tnum"), modifier = Modifier.width(46.dp), maxLines = 1)
+        BasicText(value, style = Ui.type.caption.copy(color = c.ink, fontFeatureSettings = "tnum"), modifier = Modifier.widthIn(min = 46.dp), maxLines = 1)
         Box(Modifier.pressable(plusLabel, .92f, onClick = onPlus).padding(horizontal = 10.dp, vertical = 5.dp)) {
             BasicText(plus, style = Ui.type.body.copy(fontWeight = FontWeight.Bold))
         }
@@ -355,7 +360,7 @@ private fun RightTabs(state: AppState, playback: PlaybackState, tracks: List<Tra
         Spacer(Modifier.height(12.dp))
         when (tab) {
             RTab.QUEUE -> QueueTab(state, playback, Modifier.weight(1f))
-            RTab.INFO -> InfoTab(state, playback.current!!, Modifier.weight(1f))
+            RTab.INFO -> playback.current?.let { InfoTab(state, it, Modifier.weight(1f)) }
             RTab.ARTIST -> ArtistTab(state, playback, tracks, Modifier.weight(1f))
         }
     }
@@ -479,7 +484,7 @@ internal fun InfoTab(state: AppState, t: Track, modifier: Modifier) {
 
 @Composable
 private fun ArtistTab(state: AppState, playback: PlaybackState, tracks: List<Track>, modifier: Modifier) {
-    val t = playback.current!!
+    val t = playback.current ?: return
     val c = Ui.colors
     val mine = remember(tracks, t.artist) { tracks.songs().filter { it.artist == t.artist } }
     val albums = remember(mine) { mine.albums() }

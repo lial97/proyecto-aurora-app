@@ -437,10 +437,11 @@ class MediaStoreSource(private val context: Context) : MediaSource {
         try {
             r.setDataSource(context, f.uri)
             fun meta(k: Int) = r.extractMetadata(k)?.takeIf { it.isNotBlank() }
+            val artistTag = meta(MediaMetadataRetriever.METADATA_KEY_ARTIST) ?: meta(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)
             return Track(
                 id = f.uri.toString(),
                 title = meta(MediaMetadataRetriever.METADATA_KEY_TITLE) ?: guess.title,
-                artist = meta(MediaMetadataRetriever.METADATA_KEY_ARTIST) ?: meta(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST) ?: guess.artist ?: UNKNOWN_ARTIST,
+                artist = artistTag ?: guess.artist ?: UNKNOWN_ARTIST,
                 album = meta(MediaMetadataRetriever.METADATA_KEY_ALBUM) ?: UNKNOWN_ALBUM,
                 durationSec = ((meta(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) / 1000).toInt(),
                 mediaType = f.type,
@@ -449,6 +450,7 @@ class MediaStoreSource(private val context: Context) : MediaSource {
                 dateAddedMs = f.modified,
                 filePath = f.path,
                 coverUri = if (f.type == MediaType.VIDEO) VIDEO_THUMB else EMBEDDED,
+                artistFromName = artistTag == null && guess.artist != null,
             )
         } finally { runCatching { r.release() } }
     }
@@ -552,6 +554,7 @@ class MediaStoreSource(private val context: Context) : MediaSource {
                     dateAddedMs = c.getLong(added) * 1000,
                     filePath = c.getString(data),
                     coverUri = if (albumId >= 0) "content://media/external/audio/albumart/${c.getLong(albumId)}" else VIDEO_THUMB,
+                    artistFromName = artistTag == null && guess.artist != null,
                 )
             }
         }

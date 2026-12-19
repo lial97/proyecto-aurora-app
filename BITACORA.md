@@ -11,6 +11,43 @@ Formato de cada entrada:
 **Pendiente:** lo que queda abierto (opcional).
 ```
 
+## 2026-12-19 — La tarjeta de la pantalla de bloqueo dura los 10 minutos de pausa
+**Qué:** al encender la pantalla con la canción en pausa, Aurora vuelve a publicar su notificación.
+**Por qué:** One UI quita de la pantalla de bloqueo cualquier música a los 60 s de pausa (`NowBarItemManager.startMediaPauseTimer`), aunque la notificación y el servicio sigan. No era un cierre de Aurora.
+**Archivos:** `PlaybackService.kt` (`screenOn`).
+**Ojo:** Android ignora una notificación idéntica; por eso se alterna un espacio al final del nombre del botón Aleatorio. Comprobado en el A35 a 84 s, 174 s y 9 min 30 s; a los 11 min ya no aparece.
+
+## 2026-12-19 — Arreglados los fallos del informe de pruebas
+**Qué:** ▶ tras terminar la cola, saltar archivos que fallan, temporizador "Al terminar la canción", aleatorio que mezcla la cola de verdad, Repetir recordado, índice "#", nombres para TalkBack; en PC, carpetas nuevas, duración y datos de más formatos, wav y saltos en ogg.
+**Por qué:** los encontraron las pruebas automáticas. El detalle está en `docs/PRUEBAS.md`.
+**Archivos:** `DefaultPlayerController.kt`, `QueueRules.kt`, `PlayerController.kt`, `AppState.kt`, `Library.kt`, `Dialogs.kt`, `NowPlaying.kt`, `PlaybackService.kt` (`setWakeMode`), `DesktopMediaSource.kt`, `MediaHeaders.kt` (nuevo), `VlcEngine.kt`.
+**Ojo:** el aleatorio y Repetir se activan antes de que vuelva la cola guardada; al revés, la cola se mezclaba otra vez.
+
+## 2026-12-19 — Pruebas automáticas de toda la app
+**Qué:** un robot toca todos los controles en celular y escritorio, más pruebas de comportamiento y de archivos reales en los 19 formatos. Script `scripts/probar-todo.sh`; guía e informe de fallos en `docs/PRUEBAS.md`.
+**Por qué:** saber qué no funciona o está a medias. Los fallos se arreglaron después (entrada de arriba).
+**Archivos:** `composeApp/src/desktopTest/.../robot/` y `resources/formatos/` (nuevos), `scripts/probar-todo.sh`, `docs/PRUEBAS.md`.
+
+## 2026-12-19 — Versión 0.5.5: la pausa ya no cierra la reproducción y corrección automática de canciones
+**Qué:**
+- **Pausa (Android):** el servicio sigue en primer plano 10 minutos después de pausar (el máximo de Media3). Estaba en 0 desde el 2026-10-06 para poder descartar la notificación enseguida; a cambio, ahora puede quedar fija ese tiempo.
+- **Corregir automáticamente** (etapa 1, por nombre; apagado de fábrica): una canción por minuto en MusicBrainz. Se activa en la configuración inicial o en Ajustes › Biblioteca, y se deshace en Revisar.
+  - Candidatas: las dudosas y las que tienen el artista deducido del nombre del archivo (`Track.artistFromName`, nuevo), que puede estar al revés.
+  - Segura = mismo título, artista y tipo de versión, y duración a ±2 s. Se bajó de los ±5 s planeados porque una canción real con el nombre equivocado se aceptaba por 3 s de diferencia.
+  - No usa grabaciones de discos en vivo (si el nombre no lo dice) ni el álbum, el año o la portada de un recopilatorio.
+  - Nunca escribe en el archivo, conserva lo que puso el usuario y solo baja la portada si la canción no tiene.
+  - Si MusicBrainz está saturado (503, frecuente), reintenta al minuto; tras 3 fallos seguidos, cada 10.
+- **Letra plana de respaldo:** si LRCLIB no tiene la letra, se busca en lyrics.ovh (gratis, sin clave; solo título y artista). Toda letra sin sincronizar se ve ahora con la tipografía grande del tema (antes, texto pequeño), con A− / A+ y deslizando.
+  - Si el servicio no responde, no se guarda como "no encontrada". Las "no encontradas" de antes se vuelven a buscar.
+  - Una canción que suena sin letra la busca en cuanto se corrige sola.
+- El User-Agent lleva la versión real de Aurora.
+
+**Por qué:** sin primer plano, Android puede cerrar Aurora a los pocos segundos de pausar. La corrección a mano era una por una.
+
+**Archivos:** `PlaybackService.kt`, `domain/AutoFix.kt` y `data/AutoFixRepository.kt` (nuevos), `AppState.kt`, `MetadataRepository.kt`, `EditsRepository.kt`, `LibraryRepository.kt`, `LibraryCache.kt`, `Models.kt`, `Prefs.kt`, `AndroidPlatform.kt`, `DesktopMediaSource.kt`, `Onboarding.kt`, `SettingsScreen.kt`, `Dialogs.kt`, `LyricsRepository.kt`, `LyricsScreen.kt`, `NowPlaying.kt`, `web/privacidad.html`, `docs/MANUAL.md`.
+**Pruebas:** `desktopTest` pasa (189; `MobileGesturesTest.indexJumpsWhileDragging` falló una vez, al correr junto con el APK, y pasó en las 3 repeticiones) y `assembleRelease` compila. Contra MusicBrainz, con 64 canciones reales del PC tratadas como si no tuvieran etiquetas: 37 corregidas, 27 por revisar y ninguna con título o artista equivocado.
+**Pendiente:** probar en el A35 la pausa (1, 5, 9 y 11 minutos con la pantalla apagada) y la corrección automática; publicar la Release. Etapa 2 (reconocer por sonido): ver `docs/PENDIENTES.md`.
+
 ## 2026-12-18 — Versión 0.5.4: Aurora ya no pide acceso a fotos y videos cada vez que se abre (reporte de un Xiaomi 14C)
 **Qué:**
 - Se declara `READ_MEDIA_VISUAL_USER_SELECTED` (Android 14+): Aurora reconoce el "acceso limitado" y no vuelve a preguntar.

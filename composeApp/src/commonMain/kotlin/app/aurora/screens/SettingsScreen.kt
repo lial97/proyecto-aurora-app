@@ -464,10 +464,26 @@ private fun LibrarySection(state: AppState, lib: LibraryState, ctx: SettingsCtx)
     }
     // Corrección inteligente de datos (F5).
     val toFix = remember(lib.tracks, state.statsVersion) { state.tracksNeedingFix() }
+    val autoFixed = remember(lib.tracks, state.statsVersion) { state.autoFixedTracks().size }
+    val autoPending = remember(lib.tracks, state.statsVersion) { state.autoFixPending() }
     Group("Datos de las canciones") {
         SettingRow(ctx, AuroraIcon.Sparkle, "Corregir datos", if (toFix.isEmpty()) "Todas tus canciones tienen título y artista" else "${toFix.size} con datos dudosos (\"00000.mp3\", sin artista…)",
             help = "Aurora busca el nombre correcto en MusicBrainz y actualiza título, artista, álbum, año y género. También puedes hacerlo desde el menú de cada canción.") {
-            if (toFix.isNotEmpty()) Chip("Revisar", false, { state.dialog = app.aurora.AppDialog.TracksToFix })
+            if (toFix.isNotEmpty() || autoFixed > 0) Chip("Revisar", false, { state.dialog = app.aurora.AppDialog.TracksToFix })
+        }
+        SettingRow(
+            ctx, AuroraIcon.Refresh, "Corregir automáticamente",
+            when {
+                autoFixed == 0 && (!p.autoFix || autoPending == 0) -> "Una canción por minuto, solo si la coincidencia es segura"
+                else -> listOfNotNull(
+                    if (autoFixed == 1) "1 corregida" else "$autoFixed corregidas",
+                    "${toFix.size} por revisar".takeIf { autoPending == 0 && toFix.isNotEmpty() },
+                    (if (autoPending == 1) "falta mirar 1" else "faltan $autoPending").takeIf { p.autoFix && autoPending > 0 },
+                ).joinToString(" · ")
+            },
+            help = "Mientras Aurora está abierta o sonando, busca en MusicBrainz las canciones con datos dudosos. Se envían su título y su artista, o el nombre del archivo. Los cambios se guardan solo en la app, nunca en el archivo, y puedes deshacerlos en Revisar.",
+        ) {
+            Switch(p.autoFix, "Corregir automáticamente", { v -> state.prefs { it.copy(autoFix = v) } })
         }
         SettingRow(ctx, AuroraIcon.Music, "Buscar el género de tus artistas", "Para que las mezclas junten música que combina",
             help = "Muchas canciones solo dicen \"Latin Music\" o \"Pop\". Aurora pregunta en MusicBrainz qué género hace cada artista, una sola vez, y lo guarda. Solo se envía el nombre del artista.") {
@@ -667,8 +683,8 @@ private fun LyricsSettingsSection(state: AppState, ctx: SettingsCtx) {
     val (count, bytes) = remember(version) { state.lyricsRepo.cacheStats() }
     Header("Letras", "Letra sincronizada, tipo karaoke.")
     Group("Descarga") {
-        SettingRow(ctx, AuroraIcon.Download, "Descargar letras automáticamente", "Al empezar cada canción, desde LRCLIB (gratis)",
-            help = "Solo se envían el título, el artista, el álbum y la duración. Las letras se guardan en Aurora para usarlas sin conexión y no volver a descargarlas.") {
+        SettingRow(ctx, AuroraIcon.Download, "Descargar letras automáticamente", "Al empezar cada canción, desde LRCLIB o lyrics.ovh (gratis)",
+            help = "Primero se busca la letra sincronizada en LRCLIB; si no está, la letra sin tiempos en lyrics.ovh. Solo se envían el título, el artista, el álbum y la duración. Las letras se guardan en Aurora para usarlas sin conexión y no volver a descargarlas.") {
             Switch(auto, "Descargar letras automáticamente", { state.lyricsRepo.setAutoDownload(it) })
         }
         SettingRow(ctx, AuroraIcon.Lyrics, "Guardar como archivo .lrc", if (auto) "Junto a la canción, con el mismo nombre" else "Necesita la descarga automática", enabled = auto,
@@ -778,7 +794,7 @@ private fun AboutSection(state: AppState) {
                     "VLC / libVLC" to "LGPL-2.1 (vlcj: GPL-3.0)",
                     "jaudiotagger" to "LGPL-2.1",
                     "Kotlin, Compose Multiplatform, kotlinx" to "Apache-2.0",
-                    "Letras: LRCLIB" to "Servicio libre y gratuito",
+                    "Letras: LRCLIB y lyrics.ovh" to "Servicios gratuitos",
                     "Fuentes de los temas (Syne, DM Sans, Archivo, Fraunces, Nunito, Cormorant, Jost, Chakra Petch, Inter, Bebas Neue, Barlow, Manrope)" to "SIL Open Font License",
                 ).forEach { (what, lic) ->
                     Row { BasicText(what, style = Ui.type.body, modifier = Modifier.weight(1f)); BasicText(lic, style = Ui.type.caption.copy(color = c.ink)) }

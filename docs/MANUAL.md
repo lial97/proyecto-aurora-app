@@ -226,7 +226,8 @@ exacto donde la dejaste.
 ## 9. Letras tipo karaoke
 
 Cuando una canción empieza, Aurora busca su letra **sola** en LRCLIB, un servicio gratuito. Si la encuentra
-sincronizada, la línea que suena se resalta y la letra avanza con la música.
+sincronizada, la línea que suena se resalta y la letra avanza con la música. Si LRCLIB no la tiene, la busca en
+**lyrics.ovh**: se ve con la misma letra grande, pero sin avanzar sola; deslízala para leerla.
 
 - **Toca una línea** para saltar a ese momento de la canción.
 - **Si la letra va adelantada o atrasada**, usa los botones de sincronía: cada toque la mueve **medio segundo**.
@@ -326,7 +327,7 @@ Muchas canciones descargadas tienen nombres como `Abrázame Muy Fuerte - Juan Ga
 "Artista desconocido". Aurora intenta adivinar el título y el artista a partir del nombre del archivo, pero también
 puedes arreglarlo:
 
-### Corregir datos (automático)
+### Corregir datos
 
 1. **⋯** → **Corregir datos…**
 2. Escribe el **título** y, si sabes, el **artista** (mejora la búsqueda). Toca **Buscar**.
@@ -338,6 +339,17 @@ puedes arreglarlo:
 
 Para revisar todas de una vez: **Ajustes** → **Biblioteca** → **Datos de las canciones** → **Revisar**. Aparece la
 lista de **Canciones con datos dudosos**; toca una para corregirla.
+
+### Corregir automáticamente
+
+Actívalo en la configuración inicial (paso **Tu música**) o en **Ajustes** → **Biblioteca** → **Corregir
+automáticamente**. Viene apagado. Mientras Aurora está abierta o sonando, busca una canción por minuto:
+
+- Solo mira las que tienen datos dudosos o un artista deducido del nombre del archivo, que puede estar al revés.
+- Solo corrige si coinciden el título, el artista, la duración y el tipo de versión (en vivo, remix…). Las demás quedan
+  en **Revisar**.
+- Los cambios se guardan solo en la app: **nunca modifica tus archivos**.
+- Para volver atrás: **Revisar** → **Corregidas automáticamente** → **Deshacer**. Aurora no la vuelve a tocar.
 
 ### Editar datos (a mano)
 
@@ -424,7 +436,7 @@ dejar la banda en cero.
 
 ### Letras
 
-- **Descargar letras automáticamente** desde LRCLIB al empezar cada canción.
+- **Descargar letras automáticamente** desde LRCLIB o lyrics.ovh al empezar cada canción.
 - **Guardar como archivo .lrc**: guarda la letra junto a la canción, con el mismo nombre. En Android quizá tengas que
   tocar **Dar permiso** y volver a elegir tu carpeta de música.
 - **Preferir archivo .lrc**: si ya tienes una letra junto a la canción o dentro del archivo, se usa esa en vez de
@@ -453,6 +465,8 @@ Versión, licencias y **Repetir configuración inicial**.
 Mientras suena música, Aurora sigue funcionando con la pantalla apagada o usando otras apps. En la notificación y en
 la pantalla de bloqueo tienes portada, anterior, reproducir/pausa, siguiente, **Me gusta** y **Aleatorio**. Lo que
 cambies ahí se refleja en la app y en los widgets.
+
+Al pausar, Aurora sigue lista para continuar al menos 10 minutos; durante ese tiempo la notificación puede quedar fija.
 
 ### Widgets
 
@@ -495,8 +509,9 @@ evitar:
 
 | Para qué | A dónde | Qué se envía | Cómo apagarlo |
 |---|---|---|---|
-| Letras | LRCLIB | Título, artista, álbum y duración de la canción | Ajustes → Letras → **Descargar letras automáticamente** |
+| Letras | LRCLIB y, si no la tiene, lyrics.ovh | Título, artista, álbum y duración de la canción (a lyrics.ovh, solo título y artista) | Ajustes → Letras → **Descargar letras automáticamente** |
 | Corregir datos, tempo y portadas | MusicBrainz, AcousticBrainz y Cover Art Archive | Solo el título y el artista que escribes | Solo se usa cuando tú lo pides |
+| Corregir automáticamente (viene apagado) | MusicBrainz y Cover Art Archive | El título y el artista, o el nombre del archivo, de las canciones con datos dudosos | Ajustes → Biblioteca → **Corregir automáticamente** |
 | Género de tus artistas | MusicBrainz | El nombre de cada artista, una sola vez | Ajustes → Biblioteca → **Buscar el género de tus artistas** |
 | Actualizaciones | GitHub | Nada tuyo: solo pregunta cuál es la última versión | Ajustes → Acerca de → **Actualizaciones** |
 

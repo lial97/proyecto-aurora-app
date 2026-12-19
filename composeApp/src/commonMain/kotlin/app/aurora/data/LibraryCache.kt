@@ -48,6 +48,7 @@ object LibraryCache {
                     t.sampleRateHz?.let { put("hz", it) }
                     t.bitsPerSample?.let { put("bits", it) }
                     t.plainLyrics?.let { put("pl", it) }
+                    if (t.artistFromName) put("an", 1)
                 })
             }
         })
@@ -69,7 +70,7 @@ object LibraryCache {
                 dateAddedMs = o["add"]?.jsonPrimitive?.long ?: 0L,
                 filePath = o.str("f"), coverUri = o.str("c"), format = o.str("fmt"),
                 bitrateKbps = o.int("kbps"), sampleRateHz = o.int("hz"), bitsPerSample = o.int("bits"),
-                plainLyrics = o.str("pl"),
+                plainLyrics = o.str("pl"), artistFromName = o.int("an") == 1,
             )
         }
     }.getOrNull()

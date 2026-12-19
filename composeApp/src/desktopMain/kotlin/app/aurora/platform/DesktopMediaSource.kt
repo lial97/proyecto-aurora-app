@@ -39,6 +39,9 @@ class DesktopMediaSource(
         // jaudiotagger escribe muchísimo en el registro. Se guarda la referencia: si no, Java descarta el
         // Logger y el ajuste se pierde.
         quietLogger.level = Level.OFF
+        // WAV guarda sus datos en dos sitios: hay que escribirlos iguales en los dos. Con el modo normal de
+        // jaudiotagger solo cambiaba uno, se leía el otro (vacío) y la canción perdía su título.
+        org.jaudiotagger.tag.TagOptionSingleton.getInstance().wavSaveOptions = org.jaudiotagger.audio.wav.WavSaveOptions.SAVE_BOTH_AND_SYNC
     }
 
     override fun defaultFolders(): List<String> {
@@ -167,18 +170,21 @@ class DesktopMediaSource(
     override fun watch(folders: List<String>): kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.callbackFlow {
         val ws = java.nio.file.FileSystems.getDefault().newWatchService()
         val kinds = arrayOf(java.nio.file.StandardWatchEventKinds.ENTRY_CREATE, java.nio.file.StandardWatchEventKinds.ENTRY_DELETE, java.nio.file.StandardWatchEventKinds.ENTRY_MODIFY)
-        folders.map { File(it) }.filter { it.isDirectory }.forEach { root ->
-            root.walkTopDown().onEnter { !it.name.startsWith(".") && it.name !in skippedDirs }.filter { it.isDirectory }
-                .forEach { d -> runCatching { d.toPath().register(ws, *kinds) } }
-        }
+        fun register(root: File) = root.walkTopDown().onEnter { it.name !in skippedDirs && !it.name.startsWith(".") }.filter { it.isDirectory }
+            .forEach { d -> runCatching { d.toPath().register(ws, *kinds) } }
+        folders.map { File(it) }.filter { it.isDirectory }.forEach(::register)
         val t = Thread({
             try {
                 while (true) {
                     val key = ws.take()
-                    val relevant = key.pollEvents().any { ev ->
+                    val relevant = key.pollEvents().count { ev ->
                         val name = ev.context()?.toString().orEmpty()
-                        MediaType.fromFileName(name) != null || !name.contains('.')
-                    }
+                        // Una carpeta nueva también se vigila (Java no avisa de lo que pasa dentro de las subcarpetas).
+                        val added = (key.watchable() as? java.nio.file.Path)?.resolve(name)?.toFile()
+                            ?.takeIf { ev.kind() == java.nio.file.StandardWatchEventKinds.ENTRY_CREATE && it.isDirectory }
+                        if (added != null) register(added)
+                        added != null || MediaType.fromFileName(name) != null || !name.contains('.')
+                    } > 0
                     key.reset()
                     if (relevant) trySend(Unit)
                 }
@@ -190,14 +196,15 @@ class DesktopMediaSource(
     override suspend fun writeTags(track: Track, edit: app.aurora.domain.TrackEdit): Boolean = withContext(Dispatchers.IO) {
         val f = track.filePath?.let { File(it) } ?: return@withContext false
         runCatching {
-            val audio = AudioFileIO.read(f)
+            val audio = readAudio(f)
             val tag = audio.tagOrCreateAndSetDefault
             edit.title?.let { tag.setField(FieldKey.TITLE, it) }
             edit.artist?.let { tag.setField(FieldKey.ARTIST, it) }
             edit.album?.let { tag.setField(FieldKey.ALBUM, it) }
             edit.year?.let { tag.setField(FieldKey.YEAR, it.toString()) }
             edit.genre?.let { tag.setField(FieldKey.GENRE, it) }
-            edit.bpm?.let { tag.setField(FieldKey.BPM, it.toString()) }
+            // WAV no admite el tempo: se guarda lo demás (antes no se guardaba nada).
+            edit.bpm?.let { runCatching { tag.setField(FieldKey.BPM, it.toString()) } }
             audio.commit()
             true
         }.getOrDefault(false)
@@ -250,12 +257,19 @@ class DesktopMediaSource(
         }
     }
 
+    /** ".alac" es un archivo M4A con otro nombre: jaudiotagger no reconoce esa extensión. */
+    private fun readAudio(f: File) =
+        if (f.extension.equals("alac", true)) AudioFileIO.readAs(f, "m4a") else AudioFileIO.read(f)
+
     private fun readTrack(f: File): Track {
         val type = MediaType.fromFileName(f.name)!!
         val guess = guessFromFileName(f.name)
-        val audio = runCatching { AudioFileIO.read(f) }.getOrNull()
+        val audio = runCatching { readAudio(f) }.getOrNull()
         val tag: Tag? = audio?.tag
-        fun field(k: FieldKey) = runCatching { tag?.getFirst(k) }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+        val opus = if (audio == null && f.extension.equals("opus", true)) MediaHeaders.opusTags(f) else emptyMap()
+        // Los WAV terminan sus textos con un carácter nulo, que se veía como un símbolo raro.
+        fun field(k: FieldKey) = (runCatching { tag?.getFirst(k) }.getOrNull() ?: OPUS_KEYS[k]?.firstNotNullOfOrNull { opus[it] })
+            ?.trim { it.isWhitespace() || it == '\u0000' }?.takeIf { it.isNotEmpty() }
 
         val title = field(FieldKey.TITLE)
         val artist = field(FieldKey.ARTIST) ?: field(FieldKey.ALBUM_ARTIST)
@@ -270,7 +284,7 @@ class DesktopMediaSource(
             title = title ?: guess.title,
             artist = artist ?: guess.artist ?: UNKNOWN_ARTIST,
             album = field(FieldKey.ALBUM) ?: UNKNOWN_ALBUM,
-            durationSec = header?.trackLength?.takeIf { it > 0 } ?: Mp4.durationSec(f) ?: 0,
+            durationSec = header?.trackLength?.takeIf { it > 0 } ?: MediaHeaders.durationSec(f) ?: 0,
             mediaType = type,
             bpm = field(FieldKey.BPM)?.toDoubleOrNull()?.let { app.aurora.domain.usualTempo(it) },
             key = field(FieldKey.KEY),
@@ -295,6 +309,7 @@ class DesktopMediaSource(
             trackNumber = field(FieldKey.TRACK)?.substringBefore('/')?.toIntOrNull(),
             trackTotal = field(FieldKey.TRACK_TOTAL)?.toIntOrNull() ?: field(FieldKey.TRACK)?.substringAfter('/', "")?.toIntOrNull(),
             metadataSource = if (title != null) MetadataSource.FILE_TAGS else MetadataSource.USER,
+            artistFromName = artist == null && guess.artist != null,
         )
     }
 
@@ -335,6 +350,12 @@ class DesktopMediaSource(
 
     companion object {
         const val EMBEDDED = "embedded"
+        private val OPUS_KEYS = mapOf(
+            FieldKey.TITLE to listOf("TITLE"), FieldKey.ARTIST to listOf("ARTIST"), FieldKey.ALBUM_ARTIST to listOf("ALBUMARTIST", "ALBUM_ARTIST"),
+            FieldKey.ALBUM to listOf("ALBUM"), FieldKey.YEAR to listOf("DATE", "YEAR"), FieldKey.GENRE to listOf("GENRE"), FieldKey.BPM to listOf("BPM"),
+            FieldKey.KEY to listOf("INITIALKEY", "KEY"), FieldKey.COMPOSER to listOf("COMPOSER"), FieldKey.LYRICS to listOf("LYRICS"),
+            FieldKey.TRACK to listOf("TRACKNUMBER"), FieldKey.TRACK_TOTAL to listOf("TRACKTOTAL"),
+        )
         private val quietLogger: Logger = Logger.getLogger("org.jaudiotagger")
         /** Miniatura sacada del propio video. */
         const val VIDEO_THUMB = "video-thumb"

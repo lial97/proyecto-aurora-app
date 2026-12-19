@@ -27,6 +27,11 @@ data class MetadataCandidate(
     val durationSec: Int?,
     /** Coincidencia de MusicBrainz, 0–100. */
     val score: Int,
+    /** Aclaración de MusicBrainz ("live", "acoustic"…). */
+    val note: String? = null,
+    /** El disco elegido es en vivo o un recopilatorio (no había uno original). */
+    val live: Boolean = false,
+    val compilation: Boolean = false,
 )
 
 /** Resultado de una búsqueda: `null` en [candidates] = sin conexión o error del servicio. */
@@ -34,7 +39,7 @@ data class MetadataSearch(val candidates: List<MetadataCandidate>?)
 
 /**
  * Corrección inteligente de datos (F5) con MusicBrainz (https://musicbrainz.org, gratis y abierto).
- * Solo se envían el título y el artista escritos por el usuario. MusicBrainz pide un User-Agent propio y
+ * Solo se envían el título y el artista (o el nombre del archivo, en la corrección automática). MusicBrainz pide un User-Agent propio y
  * como mucho una petición por segundo.
  */
 class MetadataRepository(private val http: HttpClient) {
@@ -52,6 +57,16 @@ class MetadataRepository(private val http: HttpClient) {
             append("recording:\"").append(escape(t)).append('"')
             artist?.trim()?.takeIf { it.isNotEmpty() }?.let { append(" AND artist:\"").append(escape(it)).append('"') }
         }
+        return query(q)
+    }
+
+    /** Grabaciones cuyo título y artista están entre las palabras de [name] ("Juan Gabriel Amor Eterno"), sin comprobar. */
+    suspend fun recordingsNamed(name: String): List<MetadataCandidate>? {
+        val words = name.map { if (it.isLetterOrDigit()) it.lowercaseChar() else ' ' }.joinToString("").split(' ').filter { it.isNotEmpty() }.joinToString(" ")
+        return if (words.isEmpty()) emptyList() else query("recording:($words) AND artist:($words)")
+    }
+
+    private suspend fun query(q: String): List<MetadataCandidate>? {
         val r = request("$BASE/recording?" + LyricsRepository.query("query" to q, "fmt" to "json", "limit" to "25")) ?: return null
         if (r.code != 200) return if (r.code in 400..499) emptyList() else null
         return parse(r.body)
@@ -88,7 +103,7 @@ class MetadataRepository(private val http: HttpClient) {
 
     companion object {
         private const val BASE = "https://musicbrainz.org/ws/2"
-        internal const val USER_AGENT = "Aurora/0.3 ( https://github.com/lial97/proyecto-aurora-app )"
+        internal const val USER_AGENT = "Aurora/${app.aurora.APP_VERSION} ( https://github.com/lial97/proyecto-aurora-app )"
         private const val MIN_GAP_MS = 1100L
         private val json = Json { ignoreUnknownKeys = true }
 
@@ -118,6 +133,8 @@ class MetadataRepository(private val http: HttpClient) {
                     genre = genre,
                     durationSec = o["length"]?.jsonPrimitive?.longOrNull?.let { (it / 1000).toInt() },
                     score = o["score"]?.jsonPrimitive?.intOrNull ?: 0,
+                    note = o.str("disambiguation")?.ifEmpty { null },
+                    live = "Live" in secondaryTypes(release), compilation = "Compilation" in secondaryTypes(release),
                 )
             }
         }.getOrDefault(emptyList())
@@ -134,12 +151,15 @@ class MetadataRepository(private val http: HttpClient) {
             }
         }.getOrDefault(emptyList())
 
+        private fun secondaryTypes(release: JsonObject?): List<String?> =
+            ((release?.get("release-group") as? JsonObject)?.get("secondary-types") as? JsonArray).orEmpty().map { it.jsonPrimitive.contentOrNull }
+
         /** El disco más "original": álbum oficial (no recopilatorio) y el más antiguo. */
         private fun pickRelease(releases: List<JsonObject>): JsonObject? {
             fun group(r: JsonObject) = r["release-group"] as? JsonObject
             fun rank(r: JsonObject): Int {
                 val type = group(r)?.str("primary-type")
-                val secondary = (group(r)?.get("secondary-types") as? JsonArray).orEmpty().map { it.jsonPrimitive.contentOrNull }
+                val secondary = secondaryTypes(r)
                 var p = 0
                 if (r.str("status") == "Official") p += 4
                 if (type == "Album") p += 3 else if (type == "Single" || type == "EP") p += 2

@@ -74,4 +74,39 @@ class LyricsRepositoryTest {
         repo.setAutoDownload(false)
         assertIs<LyricsState.Disabled>(repo.load(song))
     }
+
+    @Test
+    fun plainLyricsComeFromOvhWhenLrclibHasNone() = runTest {
+        val calls = mutableListOf<String>()
+        var ovh: HttpResponse? = null
+        val http = HttpClient { url, _ ->
+            calls += url
+            if ("lyrics.ovh" in url) ovh else if ("/get?" in url) HttpResponse(404, "{}") else HttpResponse(200, "[]")
+        }
+        val repo = LyricsRepository(http, MemoryTextCache(), MemoryStore())
+        // Sin respuesta de lyrics.ovh: no se guarda como "no encontrada".
+        assertIs<LyricsState.NotFound>(repo.load(song))
+        ovh = HttpResponse(200, """{"lyrics":"Acompáñame a estar solo\nA purgarme los fantasmas"}""")
+        repeat(2) {
+            val st = assertIs<LyricsState.Found>(repo.load(song))
+            assertEquals(LyricsSource.OVH, st.source)
+            assertEquals("Acompáñame a estar solo\nA purgarme los fantasmas", st.plain)
+            assertTrue(!st.synced)
+        }
+        assertEquals(2, calls.count { "lyrics.ovh" in it }, "la segunda carga sale de la caché")
+        assertTrue(calls.last { "lyrics.ovh" in it }.endsWith("/Ricardo%20Arjona/Acomp%C3%A1%C3%B1ame%20a%20Estar%20Solo"))
+    }
+
+    @Test
+    fun lrclibPlainLyricsDoNotAskOvh() = runTest {
+        val http = HttpClient { url, _ -> check("lyrics.ovh" !in url); if ("/get?" in url) HttpResponse(404, "{}") else HttpResponse(200, "[" + candidate(273.0, null) + "]") }
+        assertEquals(LyricsSource.LRCLIB, assertIs<LyricsState.Found>(LyricsRepository(http, MemoryTextCache(), MemoryStore()).load(song)).source)
+    }
+
+    @Test
+    fun cleansPlainLyrics() {
+        assertEquals("uno\ndos\n\ntres", LyricsRepository.parsePlain("""{"lyrics":"Paroles de la chanson X par Y\r\nuno\ndos\n\n\n\ntres"}"""))
+        assertEquals("uno\ndos\ntres", LyricsRepository.parsePlain("""{"lyrics":"uno\n\ndos\n\ntres"}"""))
+        assertEquals("", LyricsRepository.parsePlain("no es json"))
+    }
 }
