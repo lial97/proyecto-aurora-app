@@ -11,6 +11,12 @@ Formato de cada entrada:
 **Pendiente:** lo que queda abierto (opcional).
 ```
 
+## 2026-12-19 — La tarjeta de la pantalla de bloqueo dura los 10 minutos de pausa
+**Qué:** al encender la pantalla con la canción en pausa, Aurora vuelve a publicar su notificación.
+**Por qué:** One UI quita de la pantalla de bloqueo cualquier música a los 60 s de pausa (`NowBarItemManager.startMediaPauseTimer`), aunque la notificación y el servicio sigan. No era un cierre de Aurora.
+**Archivos:** `PlaybackService.kt` (`screenOn`).
+**Ojo:** Android ignora una notificación idéntica; por eso se alterna un espacio al final del nombre del botón Aleatorio. Comprobado en el A35 a 84 s, 174 s y 9 min 30 s; a los 11 min ya no aparece.
+
 ## 2026-12-19 — Arreglados los fallos del informe de pruebas
 **Qué:** ▶ tras terminar la cola, saltar archivos que fallan, temporizador "Al terminar la canción", aleatorio que mezcla la cola de verdad, Repetir recordado, índice "#", nombres para TalkBack; en PC, carpetas nuevas, duración y datos de más formatos, wav y saltos en ogg.
 **Por qué:** los encontraron las pruebas automáticas. El detalle está en `docs/PRUEBAS.md`.

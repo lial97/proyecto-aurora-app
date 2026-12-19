@@ -2,9 +2,14 @@ package app.aurora.player
 
 import android.app.Notification
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.compose.runtime.snapshotFlow
+import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
@@ -91,6 +96,29 @@ class PlaybackService : MediaSessionService() {
         scope.launch {
             app.prefsRepo.prefs.map { it.lockScreenControls }.distinctUntilChanged().collect { triggerNotificationUpdate() }
         }
+        scope.launch {
+            app.player.state.map { it.isPlaying }.distinctUntilChanged().collect { pausedAt = if (it) 0L else SystemClock.elapsedRealtime() }
+        }
+        ContextCompat.registerReceiver(this, screenOn, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    /** Cuándo se pausó (0 = está sonando). */
+    private var pausedAt = 0L
+    /** Alterna un espacio al final del nombre de un botón: Android ignora una notificación idéntica a la anterior. */
+    private var touched = false
+
+    /**
+     * La pantalla de bloqueo de Samsung (One UI) quita la tarjeta de música a los 60 s de pausa, aunque la notificación
+     * siga. Al encender la pantalla se vuelve a publicar y la tarjeta reaparece, durante los mismos 10 minutos que
+     * Aurora sigue lista.
+     */
+    private val screenOn = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (pausedAt > 0 && app.player.state.value.current != null && SystemClock.elapsedRealtime() - pausedAt < DEFAULT_FOREGROUND_SERVICE_TIMEOUT_MS) {
+                touched = !touched
+                session?.setMediaButtonPreferences(buttons())
+            }
+        }
     }
 
     /**
@@ -104,7 +132,7 @@ class PlaybackService : MediaSessionService() {
             .setDisplayName(if (liked) "Quitar de Me gusta" else "Me gusta")
             .setSessionCommand(LIKE).setSlots(CommandButton.SLOT_BACK_SECONDARY, CommandButton.SLOT_OVERFLOW).build()
         val shuffle = CommandButton.Builder(if (q.shuffle) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
-            .setDisplayName(if (q.shuffle) "Desactivar aleatorio" else "Aleatorio")
+            .setDisplayName((if (q.shuffle) "Desactivar aleatorio" else "Aleatorio") + if (touched) " " else "")
             .setSessionCommand(SHUFFLE).setSlots(CommandButton.SLOT_FORWARD_SECONDARY, CommandButton.SLOT_OVERFLOW).build()
         return ImmutableList.of(like, shuffle)
     }
@@ -160,6 +188,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(screenOn) }
         scope.cancel()
         session?.run { player.release(); release() }
         session = null
