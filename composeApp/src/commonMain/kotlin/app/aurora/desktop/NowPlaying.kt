@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -213,7 +214,7 @@ internal fun Stepper(minus: String, plus: String, value: String, minusLabel: Str
         Box(Modifier.pressable(minusLabel, .92f, onClick = onMinus).padding(horizontal = 10.dp, vertical = 5.dp)) {
             BasicText(minus, style = Ui.type.body.copy(fontWeight = FontWeight.Bold))
         }
-        BasicText(value, style = Ui.type.caption.copy(color = c.ink, fontFeatureSettings = "tnum"), modifier = Modifier.width(46.dp), maxLines = 1)
+        BasicText(value, style = Ui.type.caption.copy(color = c.ink, fontFeatureSettings = "tnum"), modifier = Modifier.widthIn(min = 46.dp), maxLines = 1)
         Box(Modifier.pressable(plusLabel, .92f, onClick = onPlus).padding(horizontal = 10.dp, vertical = 5.dp)) {
             BasicText(plus, style = Ui.type.body.copy(fontWeight = FontWeight.Bold))
         }
@@ -359,7 +360,7 @@ private fun RightTabs(state: AppState, playback: PlaybackState, tracks: List<Tra
         Spacer(Modifier.height(12.dp))
         when (tab) {
             RTab.QUEUE -> QueueTab(state, playback, Modifier.weight(1f))
-            RTab.INFO -> InfoTab(state, playback.current!!, Modifier.weight(1f))
+            RTab.INFO -> playback.current?.let { InfoTab(state, it, Modifier.weight(1f)) }
             RTab.ARTIST -> ArtistTab(state, playback, tracks, Modifier.weight(1f))
         }
     }
@@ -483,7 +484,7 @@ internal fun InfoTab(state: AppState, t: Track, modifier: Modifier) {
 
 @Composable
 private fun ArtistTab(state: AppState, playback: PlaybackState, tracks: List<Track>, modifier: Modifier) {
-    val t = playback.current!!
+    val t = playback.current ?: return
     val c = Ui.colors
     val mine = remember(tracks, t.artist) { tracks.songs().filter { it.artist == t.artist } }
     val albums = remember(mine) { mine.albums() }

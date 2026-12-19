@@ -54,8 +54,8 @@ fun VideoScreen(
 ) {
     val t = playback.current ?: return
     val liked = t.id in state.liked
-    // "A continuación": lo que viene después en la cola real (respeta "Reproducir a continuación", lo movido y lo
-    // quitado). Con aleatorio no se sabe qué sonará: se muestra el resto de la cola y el título lo dice.
+    // "A continuación": lo que viene después en la cola real (respeta "Reproducir a continuación", lo movido, lo
+    // quitado y el aleatorio, que ya viene mezclado).
     val queue = playback.queue
     val rows: List<Pair<Track, Int>> = if (playlist != null) {
         val start = playback.index + 1

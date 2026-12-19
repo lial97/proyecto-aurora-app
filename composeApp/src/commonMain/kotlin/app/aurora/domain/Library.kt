@@ -74,7 +74,8 @@ private fun key(s: String) = s.folded()
  */
 fun List<Track>.sortedFor(sort: LibrarySort, reversed: Boolean, plays: (Track) -> Int = { 0 }): List<Track> {
     val c: Comparator<Track> = when (sort) {
-        LibrarySort.TITLE -> compareBy { key(it.title) }
+        // Los que no empiezan por letra (números, emojis…) van juntos al principio, en "#".
+        LibrarySort.TITLE -> compareBy<Track> { it.groupFor(LibrarySort.TITLE) != "#" }.thenBy { key(it.title) }
         LibrarySort.ARTIST -> compareBy<Track> { key(it.artist) }.thenBy { key(it.title) }
         LibrarySort.ALBUM -> compareBy<Track> { key(it.album) }.thenBy { it.trackNumber ?: 0 }.thenBy { key(it.title) }
         LibrarySort.YEAR -> compareByDescending<Track> { it.year ?: Int.MIN_VALUE }.thenBy { key(it.title) }

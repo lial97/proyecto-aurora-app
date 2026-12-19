@@ -56,6 +56,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -481,7 +482,7 @@ private fun BoxScope.NameDialog(
                 textStyle = Ui.type.body, cursorBrush = SolidColor(Ui.colors.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (ok) onDone(value.text) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus).typingField().onPreviewKeyEvent {
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).typingField().semantics { contentDescription = placeholder.ifBlank { title } }.onPreviewKeyEvent {
                     if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent it.key == Key.Enter || it.key == Key.Escape
                     when (it.key) {
                         Key.Enter -> { if (ok) onDone(value.text); true }
@@ -743,7 +744,7 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit) {
         BasicText(label, style = Ui.type.caption, modifier = Modifier.padding(bottom = 4.dp))
         Box(Modifier.fillMaxWidth().surface(Ui.shapes.chip).padding(horizontal = 12.dp, vertical = 9.dp)) {
             BasicTextField(value, onChange, singleLine = true, textStyle = Ui.type.body, cursorBrush = SolidColor(Ui.colors.accent),
-                modifier = Modifier.fillMaxWidth().typingField())
+                modifier = Modifier.fillMaxWidth().typingField().semantics { contentDescription = label })
         }
     }
 }

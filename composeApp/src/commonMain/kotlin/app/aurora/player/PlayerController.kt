@@ -12,7 +12,10 @@ data class PlaybackState(
     /** Duración real informada por el motor (puede corregir la de las etiquetas). */
     val durationSec: Int = 0,
     val isPlaying: Boolean = false,
+    /** Aleatorio: [queue] ya está en el orden en que va a sonar. */
     val shuffle: Boolean = false,
+    /** Orden original de la cola mientras [shuffle] está activo (para volver a él al desactivarlo). */
+    val unshuffled: List<Track> = emptyList(),
     val repeatOne: Boolean = false,
     val volume: Float = 0.8f,
     /** Velocidad de reproducción (1 = normal). */
@@ -54,7 +57,7 @@ interface PlayerController {
     /** Cierra la reproducción: detiene el motor y vacía la cola (no queda ninguna pista cargada). */
     fun close()
     /** Carga una cola en pausa en la posición indicada (para "Recordar dónde quedé"). */
-    fun restore(queue: List<app.aurora.domain.Track>, index: Int, positionSec: Int)
+    fun restore(queue: List<Track>, index: Int, positionSec: Int, unshuffled: List<Track> = emptyList())
     /** Opciones de reproducción de Ajustes. */
     fun configure(fadeSec: Int, gapless: Boolean, repeatQueue: Boolean)
     fun setEqualizer(eq: app.aurora.audio.EqSettings)
@@ -64,6 +67,12 @@ interface PlayerController {
     fun enqueue(track: Track, next: Boolean)
     fun toggleShuffle()
     fun toggleRepeat()
+
+    /**
+     * Pausa cuando termine la canción que esté sonando (una sola vez) y avisa con [onDone]: `true` si pausó, `false`
+     * si la reproducción se cerró antes. `null` lo cancela.
+     */
+    fun pauseAtTrackEnd(onDone: ((paused: Boolean) -> Unit)?)
     fun setVolume(volume: Float)
     /** Cambiar entre "Canción" y "Video" no reinicia la reproducción: solo activa o desactiva la imagen. */
     fun setVideoEnabled(enabled: Boolean)

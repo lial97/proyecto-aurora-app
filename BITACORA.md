@@ -11,11 +11,16 @@ Formato de cada entrada:
 **Pendiente:** lo que queda abierto (opcional).
 ```
 
+## 2026-12-19 — Arreglados los fallos del informe de pruebas
+**Qué:** ▶ tras terminar la cola, saltar archivos que fallan, temporizador "Al terminar la canción", aleatorio que mezcla la cola de verdad, Repetir recordado, índice "#", nombres para TalkBack; en PC, carpetas nuevas, duración y datos de más formatos, wav y saltos en ogg.
+**Por qué:** los encontraron las pruebas automáticas. El detalle está en `docs/PRUEBAS.md`.
+**Archivos:** `DefaultPlayerController.kt`, `QueueRules.kt`, `PlayerController.kt`, `AppState.kt`, `Library.kt`, `Dialogs.kt`, `NowPlaying.kt`, `PlaybackService.kt` (`setWakeMode`), `DesktopMediaSource.kt`, `MediaHeaders.kt` (nuevo), `VlcEngine.kt`.
+**Ojo:** el aleatorio y Repetir se activan antes de que vuelva la cola guardada; al revés, la cola se mezclaba otra vez.
+
 ## 2026-12-19 — Pruebas automáticas de toda la app
 **Qué:** un robot toca todos los controles en celular y escritorio, más pruebas de comportamiento y de archivos reales en los 19 formatos. Script `scripts/probar-todo.sh`; guía e informe de fallos en `docs/PRUEBAS.md`.
-**Por qué:** saber qué no funciona o está a medias. No se arregló nada todavía: cada fallo quedó como `knownBug`.
+**Por qué:** saber qué no funciona o está a medias. Los fallos se arreglaron después (entrada de arriba).
 **Archivos:** `composeApp/src/desktopTest/.../robot/` y `resources/formatos/` (nuevos), `scripts/probar-todo.sh`, `docs/PRUEBAS.md`.
-**Pendiente:** arreglar los fallos del informe y probar Android en un teléfono o emulador.
 
 ## 2026-12-19 — Versión 0.5.5: la pausa ya no cierra la reproducción y corrección automática de canciones
 **Qué:**

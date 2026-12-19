@@ -26,14 +26,14 @@ class RobotTest {
         assertTrue(problems.isEmpty(), problems.joinToString("\n", "\n"))
     }
 
-    @Test fun textFieldsHaveAName() = knownBug("los campos de texto de las ventanas no tienen nombre para el lector de pantalla") {
+    @Test fun textFieldsHaveAName() {
         val bad = scenarios(false).filter { Regex("editar datos|corregir datos|lista nueva|renombrar").containsMatchIn(it.name) }.mapNotNull { s ->
             s.robot(1f).use { r -> s.open(r); r.namelessFields().takeIf { it > 0 }?.let { "${s.name}: $it" } }
         }
         assertTrue(bad.isEmpty(), "$bad")
     }
 
-    @Test fun libraryIndexHasNoRepeatedLetters() = knownBug("el índice de Biblioteca muestra # dos veces") {
+    @Test fun libraryIndexHasNoRepeatedLetters() {
         val s = scenarios(false).first { it.name.endsWith("· biblioteca") }
         val letters = s.robot(1f).use { r -> s.open(r); r.clickables().map(r::label).filter { it.startsWith("Ir a ") } }
         assertTrue(letters.size > 20, "no apareció el índice: $letters".also { check(letters.size > 20) { it } })

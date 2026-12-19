@@ -133,6 +133,8 @@ class VlcEngine : MediaEngine {
             if (startMs > 0) add(":start-time=${startMs / 1000.0}")
             // Normalizador de VLC: iguala el volumen entre canciones.
             if (normalize) add(":audio-filter=normvol")
+            // El lector de Ogg de VLC calcula mal los saltos (pedir 0:40 caía en 0:49); el de ffmpeg acierta.
+            if (path.substringAfterLast('.').lowercase() in setOf("ogg", "oga")) add(":demux=avformat,any")
         }.toTypedArray()
         videoOut.reset()
         onNotice(null)

@@ -60,6 +60,8 @@ class PlaybackService : MediaSessionService() {
             )
             // Pausa si se desconectan los auriculares.
             .setHandleAudioBecomingNoisy(true)
+            // Con la pantalla apagada, el procesador no se duerme mientras suena.
+            .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         val player = AuroraSessionPlayer(exo, app)
         sessionPlayer = player

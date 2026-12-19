@@ -3,6 +3,7 @@ package app.aurora
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.mapNotNull
@@ -230,6 +231,9 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
         private set
 
     init {
+        // Antes que la cola guardada (puede volver enseguida): si no, el aleatorio la mezclaría otra vez.
+        if (platform.store.get(KEY_SHUFFLE) == "1" && !player.state.value.shuffle) player.toggleShuffle()
+        if (platform.store.get(KEY_REPEAT) == "1" && !player.state.value.repeatOne) player.toggleRepeat()
         // Con la biblioteca guardada, la música ya se ve; el escaneo corre callado de fondo.
         library.startupScan()
         // Las preferencias se aplican al instante y cada vez que cambian.
@@ -293,10 +297,13 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
         // "Corregir automáticamente": sigue donde quedó al volver a abrir la app o al activarlo.
         scope.launch { prefsRepo.prefs.map { it.autoFix }.distinctUntilChanged().collectLatest { on -> if (on) runAutoFix() } }
         // El modo aleatorio se recuerda (notificación, widgets y app lo comparten).
-        if (platform.store.get(KEY_SHUFFLE) == "1" && !player.state.value.shuffle) player.toggleShuffle()
         scope.launch {
             var last: Boolean? = null
             player.state.collect { p -> if (p.shuffle != last) { if (last != null) platform.store.put(KEY_SHUFFLE, if (p.shuffle) "1" else "0"); last = p.shuffle } }
+        }
+        // "Repetir esta canción" también.
+        scope.launch {
+            player.state.map { it.repeatOne }.distinctUntilChanged().drop(1).collect { platform.store.put(KEY_REPEAT, if (it) "1" else "0") }
         }
         // La letra se busca al empezar cada canción (archivo .lrc, letras guardadas o LRCLIB), también con la
         // app cerrada (widgets, notificación): así queda guardada para la próxima vez.
@@ -325,8 +332,11 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
 
     companion object {
         const val KEY_SHUFFLE = "aleatorio"
+        const val KEY_REPEAT = "repetir_una"
         const val KEY_LAST = "ultima_cancion"
         const val KEY_RESUME = "resume"
+        /** Orden original de la cola guardada, si estaba en aleatorio. */
+        const val KEY_RESUME_ORDER = "resume_orden"
         private const val KEY_SEARCHES = "busquedas_recientes"
         const val DAILY_MIX_ID = "mix-today"
         /** Canciones de la mezcla que deben sonar antes de preguntar si gustó. */
@@ -440,6 +450,8 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
     fun saveResumePoint(p: app.aurora.player.PlaybackState) {
         if (!prefsRepo.prefs.value.resume || p.current?.filePath == null) return
         platform.store.put(KEY_RESUME, (listOf(p.index.toString(), p.positionSec.toString()) + p.queue.map { it.id }).joinToString("\n"))
+        val order = p.unshuffled.joinToString("\n") { it.id }.ifEmpty { null }
+        if (order != platform.store.get(KEY_RESUME_ORDER)) platform.store.put(KEY_RESUME_ORDER, order)
     }
 
     private var restored = false
@@ -459,7 +471,8 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
         val ids = lines.drop(2)
         val queue = ids.mapNotNull { byId[it] }
         val cur = ids.getOrNull(index)?.let { byId[it] } ?: return
-        player.restore(queue, queue.indexOf(cur), pos)
+        val order = platform.store.get(KEY_RESUME_ORDER)?.split('\n').orEmpty().mapNotNull { byId[it] }
+        player.restore(queue, queue.indexOf(cur), pos, order)
         source = "Donde lo dejaste"
         playingPlaylistId = null
     }
@@ -469,14 +482,12 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
     /** [minutes] > 0: pausa en ese tiempo; -1: al terminar la canción; 0: cancelar. */
     fun setSleep(minutes: Int) {
         sleepJob?.cancel()
+        player.pauseAtTrackEnd(null)
         sleep = null
         if (minutes == 0) { show("Temporizador cancelado"); return }
         if (minutes < 0) {
-            val id = player.state.value.current?.id
             sleep = SleepTimer(null, true, "Al terminar la canción")
-            sleepJob = scope.launch {
-                player.state.collect { s -> if (s.current?.id != id) { player.pauseIfPlaying(); sleep = null; show("Pausado: terminó la canción"); sleepJob?.cancel() } }
-            }
+            player.pauseAtTrackEnd { paused -> sleep = null; if (paused) show("Pausado: terminó la canción") }
             show("Se pausará al terminar la canción")
             return
         }
@@ -706,7 +717,7 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
             if (player.state.value.current == null) {
                 source = from
                 playingPlaylistId = playlistId
-                player.restore(closed.queue, closed.index, closed.positionSec)
+                player.restore(closed.queue, closed.index, closed.positionSec, closed.unshuffled)
                 saveResumePoint(player.state.value)
             }
         }
@@ -787,8 +798,8 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
             if (track.id in lists.liked.value) lists.toggleLike(track.id)
             userPlaylists = lists.playlists.value
             liked = lists.liked.value
-            val queueState = player.state.value
-            queueState.queue.indices.firstOrNull { it != queueState.index && queueState.queue[it].id == track.id }?.let(player::removeFromQueue)
+            // De atrás hacia adelante: la canción puede estar varias veces en la cola.
+            player.state.value.let { s -> s.queue.indices.reversed().filter { it != s.index && s.queue[it].id == track.id } }.forEach(player::removeFromQueue)
             show("Eliminada: ${track.title}")
         }
     }

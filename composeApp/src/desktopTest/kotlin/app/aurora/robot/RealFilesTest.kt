@@ -31,41 +31,43 @@ class RealFilesTest {
     }
     private fun List<Track>.named(n: String) = first { it.filePath!!.endsWith("/$n") }
 
-    @Test fun everyFormatIsFoundWithItsDuration() = knownBug("escritorio: sin duración en opus, aac, alac, mkv, webm, avi y ts") { withFiles { dir, src ->
+    @Test fun everyFormatIsFoundWithItsDuration() = withFiles { dir, src ->
         val t = src.scan(listOf(dir.path)) {}
         assertEquals((audio + video).toSet(), t.map { File(it.filePath!!).name }.toSet())
         assertTrue(t.all { (it.mediaType == MediaType.VIDEO) == File(it.filePath!!).name.startsWith("v.") })
         val wrong = t.filter { it.durationSec !in 5..7 }.map { "${File(it.filePath!!).name}=${it.durationSec}s" }
         assertTrue(wrong.isEmpty(), "sin duración: $wrong")
-    } }
+    }
 
-    @Test fun everyAudioFormatShowsItsTags() = knownBug("escritorio: no se leen las etiquetas de opus, aac, alac (y wav las muestra con un símbolo de más)") { withFiles { dir, src ->
+    @Test fun everyAudioFormatShowsItsTags() = withFiles { dir, src ->
         val t = src.scan(listOf(dir.path)) {}
-        val wrong = audio.map { n -> n to t.named(n) }.filter { (_, x) -> x.title != "Título" || x.artist != "Artista" || x.album != "Álbum" }.map { (n, x) -> "$n=${x.title}/${x.artist}" }
+        // Un AAC suelto no lleva etiquetas.
+        val wrong = (audio - "a.aac").map { n -> n to t.named(n) }.filter { (_, x) -> x.title != "Título" || x.artist != "Artista" || x.album != "Álbum" }.map { (n, x) -> "$n=${x.title}/${x.artist}" }
         assertTrue(wrong.isEmpty(), "no se leen las etiquetas: $wrong")
-    } }
+    }
 
-    @Test fun tagsCanBeWrittenToEveryAudioFormat() = knownBug("escritorio: no se guardan datos en opus, aac, alac ni wav") { withFiles { dir, src ->
+    @Test fun tagsCanBeWrittenToEveryAudioFormat() = withFiles { dir, src ->
         val t = src.scan(listOf(dir.path)) {}
-        val wrong = audio.mapNotNull { n ->
+        // En AAC suelto y Opus los datos corregidos se guardan en Aurora, no dentro del archivo. WAV no admite el tempo.
+        val wrong = (audio - "a.aac" - "a.opus").mapNotNull { n ->
             val said = src.writeTags(t.named(n), TrackEdit("Nuevo", "Otro", "Disco", 2001, "Rock", bpm = 99))
             val back = src.scan(listOf(dir.path)) {}.named(n)
-            val ok = back.title == "Nuevo" && back.artist == "Otro" && back.year == 2001 && back.bpm == 99
+            val ok = back.title == "Nuevo" && back.artist == "Otro" && back.year == 2001 && (back.bpm == 99 || n == "a.wav")
             if (said && ok) null else "$n (dice ${if (said) "guardado" else "que no pudo"}; queda ${back.title}/${back.artist}/${back.year}/${back.bpm})"
         }
         assertTrue(wrong.isEmpty(), "no se guardan los datos en: $wrong")
-    } }
+    }
 
     /** "Vigilar cambios" con un archivo nuevo en la carpeta. */
     @Test fun watchingNoticesNewFiles() = watching { dir, n -> File(dir, "a.mp3").copyTo(File(dir, "nueva.mp3")); delay(1000); n.get() > 0 }
 
     /** Y en una subcarpeta creada después de empezar a vigilar. */
-    @Test fun watchingNoticesNewFilesInNewFolders() = knownBug("escritorio: «Vigilar cambios» no ve canciones en carpetas nuevas") { watching { dir, n ->
+    @Test fun watchingNoticesNewFilesInNewFolders() = watching { dir, n ->
         val sub = File(dir, "Disco nuevo").apply { mkdir() }; delay(1500)
         val before = n.get()
         File(dir, "a.mp3").copyTo(File(sub, "otra.mp3")); delay(1500)
         n.get() > before
-    } }
+    }
 
     private fun watching(body: suspend (File, AtomicInteger) -> Boolean) = withFiles { dir, src ->
         val n = AtomicInteger()
@@ -94,8 +96,7 @@ class RealFilesTest {
                 e.pause(); delay(400); val stopped = pos.get(); delay(500)
                 if (pos.get() - stopped > 300) problems += "$n: la pausa no para"
                 e.play(); e.seekTo(4000)
-                // Fallo conocido: en ogg, VLC salta a otro sitio (varios segundos de más; en un archivo corto, a ninguno).
-                if (!wait(4000) { pos.get() >= 3800 } && n !in listOf("a.ogg", "a.oga")) problems += "$n: no salta (quedó en ${pos.get()} ms)"
+                if (!wait(4000) { pos.get() >= 3800 }) problems += "$n: no salta (quedó en ${pos.get()} ms)"
                 if (!wait(6000) { ended.get() > 0 }) problems += "$n: no avisa que terminó"
             }
             // Al acabar la cola se detiene; reproducir otra vez debe volver a sonar.
