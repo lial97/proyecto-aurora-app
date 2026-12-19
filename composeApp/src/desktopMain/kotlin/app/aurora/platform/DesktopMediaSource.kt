@@ -295,6 +295,7 @@ class DesktopMediaSource(
             trackNumber = field(FieldKey.TRACK)?.substringBefore('/')?.toIntOrNull(),
             trackTotal = field(FieldKey.TRACK_TOTAL)?.toIntOrNull() ?: field(FieldKey.TRACK)?.substringAfter('/', "")?.toIntOrNull(),
             metadataSource = if (title != null) MetadataSource.FILE_TAGS else MetadataSource.USER,
+            artistFromName = artist == null && guess.artist != null,
         )
     }
 

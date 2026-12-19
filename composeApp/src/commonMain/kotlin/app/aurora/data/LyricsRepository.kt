@@ -159,7 +159,7 @@ class LyricsRepository(
     companion object {
         const val KEY_AUTO = "letras_auto"
         private const val BASE = "https://lrclib.net/api"
-        private const val USER_AGENT = "Aurora/0.3 (reproductor de musica de codigo abierto)"
+        private const val USER_AGENT = "Aurora/${app.aurora.APP_VERSION} (reproductor de musica de codigo abierto)"
         private val json = Json { ignoreUnknownKeys = true }
 
         fun cacheKey(t: Track) = "lrc|${t.artist.lowercase().trim()}|${t.title.lowercase().trim()}|${t.durationSec / 3}"

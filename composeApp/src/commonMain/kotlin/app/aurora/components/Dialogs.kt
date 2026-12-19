@@ -136,6 +136,21 @@ fun DialogHost(
                             Icon(AuroraIcon.Sparkle, Ui.colors.accent, size = 18.dp)
                         }
                     }
+                    val fixed = remember(state.statsVersion) { state.autoFixedTracks() }
+                    if (fixed.isNotEmpty()) {
+                        BasicText("Corregidas automáticamente", style = Ui.type.rowTitle, modifier = Modifier.padding(top = 18.dp))
+                        BasicText("Los archivos no se modificaron.", style = Ui.type.rowSubtitle, modifier = Modifier.padding(bottom = 8.dp))
+                        fixed.forEach { t ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                                RowArt(t, 40.dp)
+                                Column(Modifier.padding(horizontal = 12.dp).weight(1f)) {
+                                    BasicText("${t.title} · ${t.artist}", style = Ui.type.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    BasicText(t.filePath?.substringAfterLast('/').orEmpty(), style = Ui.type.rowSubtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Chip("Deshacer", false, { state.undoAutoFix(t) })
+                            }
+                        }
+                    }
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.End) { Chip("Cerrar", false, dismiss) }
                 }
                 is AppDialog.AddToPlaylist -> AddToPlaylist(state, dlg.tracks, dismiss)

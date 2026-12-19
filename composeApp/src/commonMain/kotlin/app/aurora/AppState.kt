@@ -4,7 +4,10 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.mapNotNull
 import org.jetbrains.compose.resources.decodeToImageBitmap
+import app.aurora.domain.isAutoFixCandidate
 import app.aurora.domain.needsCorrection
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -109,6 +112,8 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
     val metadata = app.aurora.data.MetadataRepository(platform.http)
     private val tempos = app.aurora.data.TempoRepository(platform.store, platform.http, metadata)
     private val artistGenres = app.aurora.data.ArtistGenreRepository(platform.store, metadata)
+
+    private val autoFix = app.aurora.data.AutoFixRepository(platform.store, metadata)
 
     /** Género de cada canción (por id) que se pudo averiguar: lo usan las mezclas. */
     var genres by mutableStateOf<Map<String, app.aurora.domain.Genre>>(emptyMap())
@@ -285,6 +290,8 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
                 if (l.scannedOnce) lookUpArtistGenres() // lo que quedó pendiente por falta de conexión
             }
         }
+        // "Corregir automáticamente": sigue donde quedó al volver a abrir la app o al activarlo.
+        scope.launch { prefsRepo.prefs.map { it.autoFix }.distinctUntilChanged().collectLatest { on -> if (on) runAutoFix() } }
         // El modo aleatorio se recuerda (notificación, widgets y app lo comparten).
         if (platform.store.get(KEY_SHUFFLE) == "1" && !player.state.value.shuffle) player.toggleShuffle()
         scope.launch {
@@ -537,6 +544,7 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
     fun editTrack(track: Track, e: app.aurora.domain.TrackEdit, writeToFile: Boolean) {
         // Se suma a lo corregido antes (si no, al volver a escanear se perdía lo anterior).
         edits.set(track.id, e.mergedOnto(edits.get(track.id)))
+        autoFix.mark(track.id, app.aurora.data.AutoFixStatus.MANUAL)
         library.applyEdit(track.id, e)
         player.updateTrack(e.applyTo(track))
         statsVersion++
@@ -585,7 +593,71 @@ class AppState(private val scope: CoroutineScope, val platform: PlatformServices
 
     /** Canciones con datos dudosos ("00000.mp3", sin artista…), candidatas a "Corregir datos". */
     fun tracksNeedingFix(): List<Track> = library.state.value.tracks.filter {
-        it.mediaType == MediaType.AUDIO && it.filePath != null && it.needsCorrection()
+        it.mediaType == MediaType.AUDIO && it.filePath != null &&
+            (it.needsCorrection() || it.artistFromName && autoFix.status(it.id) == app.aurora.data.AutoFixStatus.REVIEW)
+    }
+
+    // --- Corrección automática ---
+
+    /** Canciones que Aurora corrigió sola (se pueden deshacer). */
+    fun autoFixedTracks(): List<Track> = library.state.value.scanned.filter {
+        it.mediaType == MediaType.AUDIO && autoFix.status(it.id) == app.aurora.data.AutoFixStatus.FIXED
+    }
+
+    /** Canciones que la corrección automática todavía no ha mirado. */
+    fun autoFixPending(): Int = library.state.value.scanned.count(::awaitsAutoFix)
+
+    /** Con un título o artista puesto a mano no se toca: manda lo del usuario. */
+    private fun awaitsAutoFix(t: Track) = t.isAutoFixCandidate() && autoFix.status(t.id) == null &&
+        edits.get(t.id).let { it?.title == null && it?.artist == null }
+
+    private suspend fun runAutoFix() = autoFix.run(
+        // Al azar: si todas las copias de Aurora preguntaran a la vez, MusicBrainz las bloquearía.
+        firstDelayMs = kotlin.random.Random.nextLong(5_000, 60_000),
+        next = {
+            library.state.filter { it.scannedOnce }.map { it.scanned }.distinctUntilChanged()
+                .mapNotNull { list -> list.firstOrNull(::awaitsAutoFix) }.first()
+        },
+        apply = ::applyAutoFix,
+        review = { autoFix.mark(it.id, app.aurora.data.AutoFixStatus.REVIEW); statsVersion++ },
+    )
+
+    /** Aplica una coincidencia segura, sin avisos ni tocar la letra que suena. Nunca escribe en el archivo. */
+    private suspend fun applyAutoFix(track: Track, c: app.aurora.data.MetadataCandidate) {
+        // La portada del disco solo si la canción no tiene una.
+        val cover = c.releaseId?.takeIf { covers.get(track) == null }?.let { metadata.cover(it) }
+        // Mientras se buscaba, el usuario pudo corregirla o borrarla.
+        val now = library.state.value.scanned.firstOrNull { it.id == track.id }?.takeIf(::awaitsAutoFix) ?: return
+        val old = edits.get(now.id)
+        val found = app.aurora.domain.TrackEdit(
+            title = c.title, artist = c.artist, album = c.album, year = c.year, genre = c.genre,
+            customCover = cover != null && platform.files.write(coverKey(now.id), cover),
+        )
+        autoFix.markFixed(now, edits.saved(now.id))
+        // Lo que ya había cambiado el usuario (álbum, género…) se conserva.
+        val edit = old?.mergedOnto(found) ?: found
+        edits.set(now.id, edit)
+        changeQuietly(now.id, edit::applyTo)
+        if (found.customCover) covers.invalidate(now.id)
+    }
+
+    /** Deja la canción como estaba antes de corregirse sola, y no la vuelve a tocar. */
+    fun undoAutoFix(track: Track) {
+        val undo = autoFix.undoOf(track.id) ?: return
+        val added = edits.get(track.id)?.customCover == true
+        edits.restore(track.id, undo.oldEdit)
+        autoFix.mark(track.id, app.aurora.data.AutoFixStatus.UNDONE)
+        changeQuietly(track.id, undo.restore)
+        if (added && edits.get(track.id)?.customCover != true) {
+            platform.files.delete(coverKey(track.id))
+            scope.launch { covers.invalidate(track.id) }
+        }
+    }
+
+    private fun changeQuietly(id: String, change: (Track) -> Track) {
+        library.updateTrack(id, change)
+        player.state.value.queue.firstOrNull { it.id == id }?.let { player.updateTrack(change(it)) }
+        statsVersion++
     }
 
     fun show(message: String, actionLabel: String? = null, action: (() -> Unit)? = null) {

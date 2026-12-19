@@ -88,9 +88,12 @@ class LibraryRepository(
     fun setIncludeVideos(on: Boolean) = _state.update { it.copy(hideVideos = !on) }
 
     /** Aplica una corrección de datos sin volver a escanear. */
-    fun applyEdit(id: String, e: app.aurora.domain.TrackEdit) {
-        _state.update { s -> s.copy(scanned = s.scanned.map { if (it.id == id) e.applyTo(it) else it }) }
-        byFolder.replaceAll { _, list -> list.map { if (it.id == id) e.applyTo(it) else it } }
+    fun applyEdit(id: String, e: app.aurora.domain.TrackEdit) = updateTrack(id, e::applyTo)
+
+    /** Cambia los datos de una pista publicada sin volver a escanear. */
+    fun updateTrack(id: String, change: (Track) -> Track) {
+        _state.update { s -> s.copy(scanned = s.scanned.map { if (it.id == id) change(it) else it }) }
+        byFolder.replaceAll { _, list -> list.map { if (it.id == id) change(it) else it } }
     }
 
     /** Quita una pista de la biblioteca publicada y de la caché. */

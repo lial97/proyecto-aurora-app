@@ -26,7 +26,12 @@ bash scripts/medir-android.sh arranque|memoria|cpu|cuadros   # rendimiento (ver 
   - El usuario usa el celular mientras se prueba. Mirar la pantalla antes de tocar, no cambiar sus ajustes sin devolverlos y avisar de cualquier toque equivocado.
 - **Capturas sin el celular:** pruebas temporales en `composeApp/src/desktopTest`, con `ImageComposeScene` de 360–420 dp. La variable `AURORA_SHOTS=/ruta` guarda las imágenes. Ejemplos: `ScrollMemoryTest.kt` y `ContextMenuTest.kt`.
 
-## Estado actual (2026-12-14, v0.5.3)
+## Estado actual (2026-12-19, v0.5.5, rama `version-0.5.5`)
+
+- **Hecho, sin publicar:** la pausa mantiene el servicio en primer plano 10 minutos y "Corregir automáticamente" (etapa 1). Detalle en la bitácora.
+- **Pendiente:** probar ambas en el A35 y, con el visto bueno del usuario, publicar la Release.
+
+## Estado anterior (2026-12-14, v0.5.3)
 
 - **Publicada la 0.5.3** (Release v0.5.3 con APK, .deb, AppImage y .exe).
 - **Trae:**
