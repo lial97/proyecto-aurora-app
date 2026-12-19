@@ -11,6 +11,12 @@ Formato de cada entrada:
 **Pendiente:** lo que queda abierto (opcional).
 ```
 
+## 2026-12-19 — Pruebas automáticas de toda la app
+**Qué:** un robot toca todos los controles en celular y escritorio, más pruebas de comportamiento y de archivos reales en los 19 formatos. Script `scripts/probar-todo.sh`; guía e informe de fallos en `docs/PRUEBAS.md`.
+**Por qué:** saber qué no funciona o está a medias. No se arregló nada todavía: cada fallo quedó como `knownBug`.
+**Archivos:** `composeApp/src/desktopTest/.../robot/` y `resources/formatos/` (nuevos), `scripts/probar-todo.sh`, `docs/PRUEBAS.md`.
+**Pendiente:** arreglar los fallos del informe y probar Android en un teléfono o emulador.
+
 ## 2026-12-19 — Versión 0.5.5: la pausa ya no cierra la reproducción y corrección automática de canciones
 **Qué:**
 - **Pausa (Android):** el servicio sigue en primer plano 10 minutos después de pausar (el máximo de Media3). Estaba en 0 desde el 2026-10-06 para poder descartar la notificación enseguida; a cambio, ahora puede quedar fija ese tiempo.
