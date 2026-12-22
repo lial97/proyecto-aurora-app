@@ -69,6 +69,8 @@
   .footer__legal .venuz { font-weight: 600; }
   .close__logo img { display: block; width: min(440px, 70%); height: auto; }
   .hero h1 .h1-icon { border-radius: .22em; }
+  .dl-count { margin: var(--s-4) 0 0; font-size: 15px; color: var(--muted); }
+  .dl-count b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
   .hero.hero--centred { height: auto; min-height: 100svh; }
   .hero--centred .hero__window { flex: none; min-height: 0; overflow: visible; background: none; border-radius: 0; -webkit-mask-image: none; mask-image: none; margin-top: var(--s-7); }
   .hero--centred .hero__window > .ly-piece { position: relative; left: auto; top: auto; transform: none; width: min(1180px, 100%); margin-inline: auto; }
@@ -447,6 +449,7 @@
         <h1 id="hero-h"><img class="h1-icon" src="img/marca/aurora-icono-app.svg" alt="" width="64" height="64"> Reproductor de música y video gratis</h1>
         <p class="hero__lead">Aurora reproduce las canciones y los videos que guardas en tu teléfono o tu PC, con letra sincronizada, 16 temas y widgets. De código abierto y sin anuncios.</p>
         <div class="btn-row"><a class="btn btn--primary" href="#descargas">Descargar Aurora</a><a class="btn btn--secondary" href="https://github.com/lial97/proyecto-aurora-app">Ver el código</a></div>
+        <p class="dl-count" data-dl-count hidden><b>+0</b> descargas</p>
       </div>
       <div class="hero__window" role="img" aria-label="Aurora en el PC: el menú y tus listas a la izquierda, Inicio con tu mezcla del día y lo que sigues escuchando, y a la derecha la canción Neón en la piel sonando con su letra">
         <div class="ly-piece ui scale-box" data-w="1280" data-h="800" id="app-desk">
@@ -946,6 +949,37 @@
       }
       const v = rel.tag_name.replace(/^v/, '');
       document.querySelectorAll('.pill > span:first-child').forEach((el) => { el.textContent = `Versión ${v}`; });
+    }
+  } catch {}
+</script>
+<!-- Contador de descargas: suma las descargas de todos los archivos de todos los releases -->
+<script type="module">
+  const el = document.querySelector('[data-dl-count]');
+  const num = (n, d) => n.toLocaleString('es', { maximumFractionDigits: d });
+  // Hasta 999 el número exacto; luego 1,2 k y 3,4 M (redondeado hacia abajo para que el "+" sea verdad)
+  const fmt = (n) => n < 1e3 ? num(n, 0) : n < 1e6 ? num(Math.floor(n / 100) / 10, 1) + ' k' : num(Math.floor(n / 1e5) / 10, 1) + ' M';
+  try {
+    let total = 0;
+    for (let page = 1; page < 20; page++) {
+      const r = await fetch(`https://api.github.com/repos/lial97/proyecto-aurora-app/releases?per_page=100&page=${page}`, { headers: { Accept: 'application/vnd.github+json' } });
+      if (!r.ok) throw 0;
+      const rels = await r.json();
+      for (const rel of rels) for (const a of rel.assets) total += a.download_count;
+      if (rels.length < 100) break;
+    }
+    if (total > 0 && el) {
+      const b = el.querySelector('b');
+      el.hidden = false;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { b.textContent = '+' + fmt(total); }
+      else {
+        const t0 = performance.now(), dur = 1400;
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+          b.textContent = '+' + fmt(Math.round(total * e));
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
     }
   } catch {}
 </script>
